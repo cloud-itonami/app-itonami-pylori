@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  createAwarenessGuide,
+  updateAwarenessGuideLegalStatus,
+  verifyEvidenceSource,
+} from "@itonami/pylori-sdk";
 import { NON_MEDICAL_DISCLAIMER } from "../../ontology/seed";
 import { ItonamiOsdkRoot } from "../components/ItonamiOsdkRoot";
 import { PyloriApp } from "../components/PyloriApp";
@@ -146,5 +151,55 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/MEDICAL_BOUNDARY_BLOCKED/);
     });
+  });
+
+  it("renders only legal-approved guides backed by verified sources in default Store builds (truth-table synthetic test)", async () => {
+    const bundle = createPyloriOsdkClient({ preferTauriBridge: false });
+
+    await bundle.client(verifyEvidenceSource).applyAction({
+      objectToModifyParameter: "src:who-gastric-cancer-fact",
+      officialUrl: "https://www.who.int/news-room/fact-sheets/detail/gastric-cancer",
+      quoteExcerpt: "Synthetic primary quote excerpt for Store visibility truth-table test.",
+      retrievedDate: "2026-12-03",
+    });
+
+    // (1) legal-approved + verified source -> visible in default Store build
+    await bundle.client(updateAwarenessGuideLegalStatus).applyAction({
+      objectToModifyParameter: "guide:what-is-h-pylori",
+      legalGateStatus: "legal-approved",
+      legalReviewerNote: "Synthetic Legal approval for verified-source guide",
+    });
+
+    // (2) legal-approved + unverified source (src:jshr-h-pylori-guideline stays unverified) -> hidden
+    await bundle.client(updateAwarenessGuideLegalStatus).applyAction({
+      objectToModifyParameter: "guide:pre-visit-and-eradication-flow",
+      legalGateStatus: "legal-approved",
+      legalReviewerNote: "Synthetic Legal check on unverified-source guide",
+    });
+
+    // (3) legal-pending + verified source -> hidden
+    await bundle.client(createAwarenessGuide).applyAction({
+      guideId: "guide:pending-on-verified-source",
+      domainId: "domain:pylori-awareness",
+      sourceId: "src:who-gastric-cancer-fact",
+      title: "未承認ガイド（検証済み出典）",
+      summaryText: "出典は検証済みですが Legal 未確認のため一般利用者画面に出ないガイドです。",
+      disclaimerText: NON_MEDICAL_DISCLAIMER,
+      targetAudience: "general-public",
+    });
+
+    render(
+      <ItonamiOsdkRoot client={bundle.client} defaultTheme="light">
+        <PyloriApp bundle={bundle} />
+      </ItonamiOsdkRoot>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/検査・除菌・除菌後判定の全体像/)).toBeNull();
+    expect(screen.queryByText(/未承認ガイド（検証済み出典）/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "内部台帳・運用モードへ切替" })).toBeNull();
   });
 });
