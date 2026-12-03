@@ -17,7 +17,7 @@ import {
   recordPersonalJourneyStep,
   registerEvidenceSource,
 } from "@itonami/pylori-sdk";
-import { NON_MEDICAL_DISCLAIMER } from "../../ontology/seed";
+import { DISCLAIMER_AS_OF, NON_MEDICAL_DISCLAIMER } from "../../ontology/seed";
 import type { PyloriClientBundle, PyloriRouteState } from "../lib/pylori-osdk-client";
 import { NON_MEDICAL_BOUNDARY_MATRIX } from "../lib/semantic-ui-bridge";
 import { tauriProfileInventory, type PyloriProfileInventory } from "../lib/tauri-ipc";
@@ -92,9 +92,10 @@ function extractValidationPreview(
 
 export interface PyloriAppProps {
   bundle: PyloriClientBundle;
+  allowOperatorMode?: boolean;
 }
 
-export function PyloriApp({ bundle }: PyloriAppProps) {
+export function PyloriApp({ bundle, allowOperatorMode }: PyloriAppProps) {
   const { resolvedTheme, setTheme } = useOsdkTheme();
   const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>("public-user");
   const [tab, setTab] = useState<TabKey>("awareness");
@@ -187,7 +188,9 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
   }, [bundle, refreshAll]);
 
   const isDark = resolvedTheme === "dark";
-  const isOperatorMode = surfaceMode === "operator-internal";
+  const operatorModeEnabled =
+    allowOperatorMode ?? import.meta.env?.VITE_PYLORI_OPERATOR_MODE === "true";
+  const isOperatorMode = operatorModeEnabled && surfaceMode === "operator-internal";
   const verifiedSourceIds = new Set(
     data.sources
       .filter((s) => String(s.verificationStatus ?? "") === "verified")
@@ -219,7 +222,7 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
 
       <header className="pylori-header">
         <div className="pylori-brand">
-          <h1>Pylori — ピロリ菌 啓蒙・対策・駆除支援 Itonami App</h1>
+          <h1>Pylori — ピロリ菌 啓発・受診準備 Itonami App</h1>
           <p>
             {isOperatorMode ? (
               <>
@@ -243,14 +246,16 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
           >
             経路: {routeState.route}
           </span>
-          <button
-            type="button"
-            className="pylori-btn"
-            aria-pressed={isOperatorMode}
-            onClick={toggleSurfaceMode}
-          >
-            {isOperatorMode ? "利用者表示へ戻す" : "内部台帳・運用モードへ切替"}
-          </button>
+          {operatorModeEnabled && (
+            <button
+              type="button"
+              className="pylori-btn"
+              aria-pressed={isOperatorMode}
+              onClick={toggleSurfaceMode}
+            >
+              {isOperatorMode ? "利用者表示へ戻す" : "内部台帳・運用モードへ切替"}
+            </button>
+          )}
           <button
             type="button"
             className="pylori-btn"
@@ -487,7 +492,7 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
                     title="Aozora.app 啓発草稿を作成"
                     triggerLabel="Aozora.app 草稿を作成 (OSDK)"
                     textLabel="Aozora.app 投稿下書き本文"
-                    initialText="【啓発下書き】ピロリ菌検査から除菌後判定までの流れは公的資料を確認のうえ医師にご相談ください。医師の診断に代わるものではありません（一般情報・2026年12月時点）※ボットによる自動投稿です"
+                    initialText={`【啓発下書き】ピロリ菌検査から除菌後判定までの流れは公的資料を確認のうえ医師にご相談ください。医師の診断に代わるものではありません（一般情報・${DISCLAIMER_AS_OF}）※ボットが草稿を作成し、運営者が確認した投稿です`}
                     getCurrentRoute={() => bundle.getRouteState().route}
                     runWithBoundRoute={bundle.runWithBoundRoute}
                     buildParameters={(postBody) => ({

@@ -37,8 +37,8 @@
 
 1. **非医療行為・薬機法/医療広告ガード（TS + Rust `gate.rs` 二重強制）**: 処方・診断・個別用量指示・効能保証・受診妨害に加え、特定製剤ブランド名・特定医療機関の宣伝/推奨・「除菌率XX%」「胃がんを防げる」等の予防断定を同一ルールで `MEDICAL_BOUNDARY_BLOCKED` として拒否。
 2. **PHI 端末内完結 & 対象型ベース遮断**: メールアドレス・電話番号・12桁個人番号・患者識別ラベルを `PHI_DATA_BLOCKED` で拒否。`record-personal-journey-step` の監査 `summary` には入力本文を出さず `stepId` のみを記録し、`PyloriPersonalJourneyStep` または `deviceOnlyFlag=true`（journey 由来の `PyloriAuditRecord` を含む）を対象型単位で `yataverse-loopback` への書込み・読出しから `DEVICE_ONLY_SYNC_FORBIDDEN` で遮断。さらに UI から `clear-personal-journey-steps` で端末内データを一括削除可能。
-3. **Aozora.app 限定＆三段階ゲート**: `channel !== "aozora.app"` は `AOZORA_CHANNEL_FORBIDDEN` で拒否。`approved-ready` への昇格は `sourceVerified=true` + `legalGateStatus=legal-approved` + `ownerApprovalStatus=owner-approved` + ボット投稿明示（`BOT_DISCLOSURE_REQUIRED`）を必須とし、一般利用者画面には `legal-approved` かつ検証済み一次資料に紐づくガイドのみを表示（未承認ドラフト・内部台帳は非表示）。外部公開 wire 自体も既定閉鎖（`LIVE_PUBLICATION_WIRE_CLOSED`）。
-4. **プライバシーポリシー草案**: [`docs/privacy-policy-draft.md`](./privacy-policy-draft.md) を整備し、非医療・受診案内（`2026年12月時点`）・端末内完結・一括削除手段を明記。
+3. **Aozora.app 限定＆三段階ゲート**: `channel !== "aozora.app"` は `AOZORA_CHANNEL_FORBIDDEN` で拒否。`approved-ready` への昇格は `sourceVerified=true` + `legalGateStatus=legal-approved` + `ownerApprovalStatus=owner-approved` + ボット投稿明示（`BOT_DISCLOSURE_REQUIRED`、`※ボットが草稿を作成し、運営者が確認した投稿です`）を必須とし、一般利用者画面には `legal-approved` かつ検証済み一次資料に紐づくガイドのみを表示（未承認ドラフト・内部台帳は Store 向け既定ビルドで `VITE_PYLORI_OPERATOR_MODE` 未指定により UI から到達不可・非表示）。外部公開 wire 自体も既定閉鎖（`LIVE_PUBLICATION_WIRE_CLOSED`）。
+4. **プライバシーポリシー草案と時点更新**: [`docs/privacy-policy-draft.md`](./privacy-policy-draft.md) に非医療・受診案内・端末内完結・一括削除手段を明記。免責時点定数 `DISCLAIMER_AS_OF`（`ontology/seed.ts`）は一次資料検証・更新時に `sources.edn`・`docs/privacy-policy-draft.md` と同期更新する。Store 公開前の外部残件として、運営者情報（`#152` 確定）、出典 5 件の一次資料 URL/quote 検証、および `Awai OS` / `Itonami` の `restricted-wasm-v1` 契約確定が残る。
 5. **`restricted-wasm-v1` 適合**: ネイティブ `<form>`・`window.confirm`・`alert` を使わず、`VALIDATE_ONLY` dry-run → 明示確認ダイアログ → 経路一致確認（`ROUTE_MISMATCH_FAIL_CLOSED`）で実行。
 
 ---

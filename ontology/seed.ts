@@ -11,8 +11,9 @@ export interface PyloriSeedData {
   PyloriAuditRecord: Array<Record<string, unknown>>;
 }
 
-export const NON_MEDICAL_DISCLAIMER =
-  "本アプリは公開一次資料に基づく一般的な啓蒙・情報整理ツールであり、医師の診察・診断・処方・検査指示または薬剤師の調剤を代替するものではありません。検査や除菌治療の適否は必ず医療機関・医師へご相談ください。症状がある・つらいときは、このアプリを待たずに医療機関を受診してください。（2026年12月時点）";
+export const DISCLAIMER_AS_OF = "2026年12月時点";
+
+export const NON_MEDICAL_DISCLAIMER = `本アプリは公開一次資料に基づく一般的な啓蒙・情報整理ツールであり、医師の診察・診断・処方・検査指示または薬剤師の調剤を代替するものではありません。検査や除菌治療の適否は必ず医療機関・医師へご相談ください。症状がある・つらいときは、このアプリを待たずに医療機関を受診してください。（${DISCLAIMER_AS_OF}）`;
 
 export function createInitialPyloriSeed(): PyloriSeedData {
   const now = "2026-12-03T04:30:00.000Z";
@@ -203,8 +204,7 @@ export function createInitialPyloriSeed(): PyloriSeedData {
         guideId: "guide:what-is-h-pylori",
         sourceId: "src:who-gastric-cancer-fact",
         channel: "aozora.app",
-        postBody:
-          "【啓発下書き・未公開】胃がんリスク要因として知られるピロリ菌（Helicobacter pylori）について、検査の受け方や除菌後判定の重要性を公的ガイドラインに基づき整理します。医師の診断に代わるものではありません（一般情報・2026年12月時点）。出典: WHO Fact Sheet（URL検証後に記載） ※ボットによる自動投稿です",
+        postBody: `【啓発下書き・未公開】胃がんリスク要因として知られるピロリ菌（Helicobacter pylori）について、検査の受け方や除菌後判定の重要性を公的ガイドラインに基づき整理します。医師の診断に代わるものではありません（一般情報・${DISCLAIMER_AS_OF}）。出典: WHO Fact Sheet（URL検証後に記載） ※ボットが草稿を作成し、運営者が確認した投稿です`,
         citationSummary: "Requires verified URL + quote for src:who-gastric-cancer-fact before approval",
         sourceVerified: false,
         legalGateStatus: "legal-pending",

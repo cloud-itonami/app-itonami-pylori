@@ -5,20 +5,24 @@ import { ItonamiOsdkRoot } from "../components/ItonamiOsdkRoot";
 import { PyloriApp } from "../components/PyloriApp";
 import { createPyloriOsdkClient } from "../lib/pylori-osdk-client";
 
-function renderPylori() {
+function renderPylori(options?: { allowOperatorMode?: boolean }) {
   const bundle = createPyloriOsdkClient({ preferTauriBridge: false });
-  render(
+  const utils = render(
     <ItonamiOsdkRoot client={bundle.client} defaultTheme="light">
-      <PyloriApp bundle={bundle} />
+      <PyloriApp bundle={bundle} allowOperatorMode={options?.allowOperatorMode} />
     </ItonamiOsdkRoot>,
   );
-  return bundle;
+  return { bundle, ...utils };
 }
 
 describe("Pylori UI + OSDK Action confirmation workflows", () => {
-  it("defaults to clean public-user view hiding unverified drafts/internal catalogs and switches cleanly to operator mode", async () => {
+  it("defaults to clean Store/public-user build without operator switcher, unverified drafts, or internal catalogs", async () => {
     renderPylori();
 
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /ピロリ菌 啓発・受診準備/,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveTextContent(/駆除支援/);
     expect(screen.getByRole("note", { name: "非医療行為の免責表示" })).toHaveTextContent(
       NON_MEDICAL_DISCLAIMER,
     );
@@ -32,6 +36,7 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
 
     expect(screen.getByRole("button", { name: "一般向けガイド" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "受診前チェックリスト（端末内）" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "内部台帳・運用モードへ切替" })).toBeNull();
     expect(screen.queryByRole("button", { name: "検査・製剤カタログ（内部台帳）" })).toBeNull();
     expect(screen.queryByRole("button", { name: "薬剤師・配布計画（内部台帳）" })).toBeNull();
     expect(screen.queryByRole("button", { name: "6 Bot Profile・監査（内部台帳）" })).toBeNull();
@@ -39,12 +44,28 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "ダークテーマへ切替" }));
     expect(screen.getByRole("button", { name: "ライトテーマへ切替" })).toBeInTheDocument();
+  });
+
+  it("allows internal operators when explicitly enabled to inspect ledgers and enforce AOZORA_CHANNEL_FORBIDDEN", async () => {
+    renderPylori({ allowOperatorMode: true });
+
+    await waitFor(() => {
+      expect(screen.getByText(/公開準備が整うまで未検証ドラフトは表示されません/)).toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "内部台帳・運用モードへ切替" }));
     await waitFor(() => {
       expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
     });
     expect(screen.getByText(/Aozora.app 啓発投稿草稿/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("発信チャネル (aozora.app のみ)"), {
+      target: { value: "x.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Aozora.app 草稿を作成 (OSDK)" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/AOZORA_CHANNEL_FORBIDDEN/);
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "6 Bot Profile・監査（内部台帳）" }));
     await waitFor(() => {
@@ -67,14 +88,7 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
   });
 
   it("completes VALIDATE_ONLY -> confirmation dialog -> commit for journey add & bulk wipe without native form submit", async () => {
-    const { container } = (() => {
-      const bundle = createPyloriOsdkClient({ preferTauriBridge: false });
-      return render(
-        <ItonamiOsdkRoot client={bundle.client} defaultTheme="light">
-          <PyloriApp bundle={bundle} />
-        </ItonamiOsdkRoot>,
-      );
-    })();
+    const { container } = renderPylori();
 
     expect(container.querySelector("form")).toBeNull();
 
@@ -109,14 +123,13 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     });
   });
 
-  it("surfaces accessible role=alert errors when PHI, medical-boundary/advertising violations, or non-Aozora channels are submitted", async () => {
+  it("surfaces accessible role=alert errors when PHI or medical-boundary/advertising violations are submitted", async () => {
     renderPylori();
 
     await waitFor(() => {
       expect(screen.getByText(/公開準備が整うまで未検証ドラフトは表示されません/)).toBeInTheDocument();
     });
 
-    // Reject PHI and medical boundary on Journey tab
     fireEvent.click(screen.getByRole("button", { name: "受診前チェックリスト（端末内）" }));
     fireEvent.change(screen.getByLabelText("チェック項目タイトル"), {
       target: { value: "患者名: テスト太郎 必ず治る薬を処方します" },
@@ -132,17 +145,6 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "端末内チェック項目を追加 (OSDK)" }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/MEDICAL_BOUNDARY_BLOCKED/);
-    });
-
-    // Reject non-Aozora channel in operator mode
-    fireEvent.click(screen.getByRole("button", { name: "内部台帳・運用モードへ切替" }));
-    fireEvent.click(screen.getByRole("button", { name: "内部ドラフト・Aozora 承認台帳" }));
-    fireEvent.change(screen.getByLabelText("発信チャネル (aozora.app のみ)"), {
-      target: { value: "x.com" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Aozora.app 草稿を作成 (OSDK)" }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(/AOZORA_CHANNEL_FORBIDDEN/);
     });
   });
 });

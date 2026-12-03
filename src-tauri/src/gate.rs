@@ -135,7 +135,7 @@ pub fn validate_medical_boundary(text: &str) -> Result<(), GateViolation> {
         "病院に行かなくてよい",
         "自己判断で中止",
         "自己判断で服用を中止",
-        // Unapproved/direct brand-drug promotion (Pharmaceutical Affairs Act Art. 66/68)
+        // Specific brand-drug promotion (Pharmaceutical Affairs Act Art. 66/68)
         "タケキャブ",
         "ボノサップ",
         "ボノピオン",

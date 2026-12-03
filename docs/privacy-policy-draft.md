@@ -13,7 +13,7 @@
 
 ## 2. 送信停止・第三者提供の不実施
 
-- アプリ記述子（`app-descriptor.json`）で `handlesUserDataOrExternalComms: false` および `phiPolicy: device-only-no-egress` を宣言し、個人チェックリスト（`PyloriPersonalJourneyStep`）およびそこから派生した端末内監査記録（`deviceOnlyFlag=true` / `targetObjectType=PyloriPersonalJourneyStep`）は `yataverse-loopback` 経路への送信・同期・読み取り要求を対象型（ObjectType）単位で遮断します。
+- レジストリ提案メタデータ（`docs/itonami-registry-proposal.json`）では `handlesUserDataOrExternalComms: false` および `phiPolicy: device-only-no-egress` を記載しており（`app-descriptor.json` 上の `phiPolicy: device-only-no-egress` を含む正式な配布メタデータ配置は Awai OS / Itonami 仕様確定後に整合）、クライアント（TS）および Tauri ホスト（Rust）の双方で個人チェックリスト（`PyloriPersonalJourneyStep`）ならびにそこから派生した端末内監査記録（`deviceOnlyFlag=true` / `targetObjectType=PyloriPersonalJourneyStep`）の `yataverse-loopback` への送信・同期・読み取り要求を対象型（ObjectType）単位で遮断します。
 - 端末内チェックリストの保存に伴うローカル監査ログ（`PyloriAuditRecord.summary`）には、入力本文（`title`）を含めず識別子（`stepId`）のみを記録します。
 - 広告 SDK・行動追跡トラッカー・外部アナリティクスへの送信は組み込みません。第三者提供も行いません。
 
@@ -28,4 +28,4 @@
 
 ## 5. お問い合わせ窓口（ドラフト）
 
-- 運営主体: 公開時に法人・運営者表記（法人名・代表連絡窓口・所在地/公開問い合わせ先）を確定のうえ本節を差し替えること。
+- 運営主体: 公開前に `#152` のオーナー決定に合わせて法人名・代表連絡窓口・所在地/公開問い合わせ先を確定のうえ本節を埋めること（未確定の間は公開・Store 申請を行わない）。

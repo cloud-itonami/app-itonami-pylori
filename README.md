@@ -1,6 +1,6 @@
-# app-itonami-pylori — H. pylori 啓蒙・対策・駆除支援（6 Bot Profile + Tauri v3 / Palantir OSDK Itonami App）
+# app-itonami-pylori — ピロリ菌 啓発・受診準備（6 Bot Profile + Tauri v3 / Palantir OSDK Itonami App）
 
-`cloud-itonami/app-itonami-pylori`（旧 `ao-pylori`）は、全世界のピロリ菌（*Helicobacter pylori*）対策（啓蒙・検査・製剤・薬剤師管理・配布計画）を扱う **6 つの Hermes/Itonami bot profile**（`hermes/profiles/pylori-*`）と、**Tauri v3 (`3.0.0-alpha.6`) + Palantir OSDK (`osdk-ts` v2.96.0) + `restricted-wasm-v1`** で実装した Itonami dapp 本体を統合したリポジトリです。
+`cloud-itonami/app-itonami-pylori`（旧 `ao-pylori`）は、全世界のピロリ菌（*Helicobacter pylori*）対策に関する公開一次資料整理（啓蒙・検査・製剤・薬剤師管理・配布計画）を扱う **6 つの Hermes/Itonami bot profile**（`hermes/profiles/pylori-*`）と、**Tauri v3 (`3.0.0-alpha.6`) + Palantir OSDK (`osdk-ts` v2.96.0) + `restricted-wasm-v1`** で実装した一般向け啓発・受診準備 Itonami dapp 本体を統合したリポジトリです。
 
 ## Family (6 bot profiles)
 
@@ -20,7 +20,7 @@ These bots and the Itonami dapp organise public primary-source knowledge and non
 ## Itonami DApp (Tauri v3 + Palantir OSDK)
 
 - **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 13 Actions in `ontology/ontology.mts`）
-- **Privacy & Surface Separation**: [`docs/privacy-policy-draft.md`](./docs/privacy-policy-draft.md) · Default `public-user` view hides unverified drafts and internal catalogs; includes on-device `clear-personal-journey-steps` wipe action.
+- **Privacy & Surface Separation**: [`docs/privacy-policy-draft.md`](./docs/privacy-policy-draft.md) · Default `public-user` Store builds omit internal-mode controls; set `VITE_PYLORI_OPERATOR_MODE=true` only in internal operator builds. Includes on-device `clear-personal-journey-steps` wipe action.
 - **Runtime Profile**: `restricted-wasm-v1` (`app-descriptor.json`), `phiPolicy: device-only-no-egress`
 - **Tooling**: `pnpm@10.17.1`, `.ts`/`.tsx`/`.mts` only (zero `.mjs`, zero `package-lock.json`, zero `jp-go-dds`)
 - **Commands**:
