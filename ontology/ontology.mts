@@ -217,6 +217,7 @@ export const pyloriAuditRecord = defineObject({
     receiptDigestSha256: string,
     outcome: string,
     summary: string,
+    deviceOnlyFlag: boolean,
     recordedAt: timestamp,
   },
 });
@@ -339,5 +340,13 @@ export const recordAuditAction = defineCreateObjectAction({
   apiName: "record-audit",
   displayName: "Record Audit",
   description: "Append an immutable human or AI-agent safety and governance audit record.",
+  primaryKeyOption: "userInput",
+});
+
+export const clearPersonalJourneyStepsAction = defineCreateObjectAction({
+  objectType: pyloriAuditRecord,
+  apiName: "clear-personal-journey-steps",
+  displayName: "Clear Personal Journey Steps",
+  description: "Delete all on-device PyloriPersonalJourneyStep entries and journey-derived local audit records (device-only action).",
   primaryKeyOption: "userInput",
 });

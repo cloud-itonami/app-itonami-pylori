@@ -11,6 +11,7 @@ import {
   PyloriPersonalJourneyStep,
   PyloriPharmacySopAsset,
   PyloriProgramDomain,
+  clearPersonalJourneySteps,
   createAwarenessGuide,
   draftAozoraPost,
   recordPersonalJourneyStep,
@@ -25,6 +26,7 @@ import {
   type PyloriValidationPreview,
 } from "./PyloriActionConfirmDialog";
 
+type SurfaceMode = "public-user" | "operator-internal";
 type TabKey = "awareness" | "journey" | "catalog" | "pharmacy-supply" | "profiles-audit";
 
 type Row = Record<string, unknown>;
@@ -94,6 +96,7 @@ export interface PyloriAppProps {
 
 export function PyloriApp({ bundle }: PyloriAppProps) {
   const { resolvedTheme, setTheme } = useOsdkTheme();
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>("public-user");
   const [tab, setTab] = useState<TabKey>("awareness");
   const [data, setData] = useState<PyloriViewState>(EMPTY_STATE);
   const [routeState, setRouteState] = useState<PyloriRouteState>(bundle.getRouteState());
@@ -112,7 +115,7 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
   // Journey step inputs (device-only, zero PHI)
   const [journeyCategory, setJourneyCategory] = useState("pre-visit");
   const [journeyNoteInput, setJourneyNoteInput] = useState(
-    "端末内のみ保存・個人識別情報は記載しない",
+    "この内容は端末の外に送られません（受診前の整理メモ）",
   );
 
   // Source registration auxiliary input
@@ -184,6 +187,29 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
   }, [bundle, refreshAll]);
 
   const isDark = resolvedTheme === "dark";
+  const isOperatorMode = surfaceMode === "operator-internal";
+  const verifiedSourceIds = new Set(
+    data.sources
+      .filter((s) => String(s.verificationStatus ?? "") === "verified")
+      .map((s) => String(s.sourceId)),
+  );
+  const publicApprovedGuides = data.guides.filter(
+    (g) =>
+      String(g.legalGateStatus ?? "") === "legal-approved" &&
+      verifiedSourceIds.has(String(g.sourceId)),
+  );
+  const visibleGuides = isOperatorMode ? data.guides : publicApprovedGuides;
+
+  function toggleSurfaceMode() {
+    if (isOperatorMode) {
+      setSurfaceMode("public-user");
+      if (tab !== "awareness" && tab !== "journey") {
+        setTab("awareness");
+      }
+    } else {
+      setSurfaceMode("operator-internal");
+    }
+  }
 
   return (
     <div className="pylori-shell">
@@ -195,8 +221,16 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
         <div className="pylori-brand">
           <h1>Pylori — ピロリ菌 啓蒙・対策・駆除支援 Itonami App</h1>
           <p>
-            restricted-wasm-v1 · 6 Bot Profile 統括 · Palantir OSDK (
-            <span className="pylori-mono">ri.ontology.yataverse.ontology.pylori</span>) · PHI 端末内完結
+            {isOperatorMode ? (
+              <>
+                内部運用ビュー · restricted-wasm-v1 · 6 Bot Profile 統括 · Palantir OSDK (
+                <span className="pylori-mono">ri.ontology.yataverse.ontology.pylori</span>) · PHI 端末内完結
+              </>
+            ) : (
+              <>
+                一般向け受診準備・啓発ビュー · この内容は端末の外に送られません (PHI 外部送信遮断)
+              </>
+            )}
           </p>
         </div>
         <div className="pylori-header-controls">
@@ -212,6 +246,14 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
           <button
             type="button"
             className="pylori-btn"
+            aria-pressed={isOperatorMode}
+            onClick={toggleSurfaceMode}
+          >
+            {isOperatorMode ? "利用者表示へ戻す" : "内部台帳・運用モードへ切替"}
+          </button>
+          <button
+            type="button"
+            className="pylori-btn"
             onClick={() => setTheme(isDark ? "light" : "dark")}
           >
             {isDark ? "ライトテーマへ切替" : "ダークテーマへ切替"}
@@ -219,15 +261,26 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
         </div>
       </header>
 
+      {isOperatorMode && (
+        <div role="note" className="pylori-alert" style={{ marginBottom: "0.75rem" }}>
+          内部台帳・運用モード表示中: 未承認ドラフト・Aozora 承認台帳・検査/製剤カタログ・薬剤師/配布計画・監査ログは一般利用者画面には表示されません。
+        </div>
+      )}
+
       <nav className="pylori-nav" aria-label="Pylori セクション">
         {(
-          [
-            ["awareness", "啓蒙・受診ガイド"],
-            ["journey", "検査・除菌ナビ（端末内）"],
-            ["catalog", "検査・製剤カタログ"],
-            ["pharmacy-supply", "薬剤師・配布計画"],
-            ["profiles-audit", "6 Bot Profile・監査"],
-          ] as Array<[TabKey, string]>
+          (isOperatorMode
+            ? [
+                ["awareness", "内部ドラフト・Aozora 承認台帳"],
+                ["journey", "受診前チェックリスト（端末内）"],
+                ["catalog", "検査・製剤カタログ（内部台帳）"],
+                ["pharmacy-supply", "薬剤師・配布計画（内部台帳）"],
+                ["profiles-audit", "6 Bot Profile・監査（内部台帳）"],
+              ]
+            : [
+                ["awareness", "一般向けガイド"],
+                ["journey", "受診前チェックリスト（端末内）"],
+              ]) as Array<[TabKey, string]>
         ).map(([key, label]) => (
           <button
             key={key}
@@ -248,30 +301,47 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
       )}
 
       <section className="pylori-kpi-grid" aria-label="Pylori プログラム概要">
-        <div className="pylori-card">
-          <div className="pylori-muted">Bot Profile</div>
-          <div className="pylori-kpi-value">{data.domains.length}</div>
-          <div className="pylori-muted">propose-only / 医療行為遮断</div>
-        </div>
-        <div className="pylori-card">
-          <div className="pylori-muted">一次資料台帳</div>
-          <div className="pylori-kpi-value">{data.sources.length}</div>
-          <div className="pylori-muted">
-            検証済 {data.sources.filter((s) => s.verificationStatus === "verified").length} 件
-          </div>
-        </div>
-        <div className="pylori-card">
-          <div className="pylori-muted">啓蒙ガイド / Aozora 草稿</div>
-          <div className="pylori-kpi-value">
-            {data.guides.length} / {data.aozoraDrafts.length}
-          </div>
-          <div className="pylori-muted">Legal + オーナー承認必須</div>
-        </div>
-        <div className="pylori-card">
-          <div className="pylori-muted">端末内チェック項目</div>
-          <div className="pylori-kpi-value">{data.journeySteps.length}</div>
-          <div className="pylori-muted">deviceOnlyFlag=true / PHI 禁止</div>
-        </div>
+        {isOperatorMode ? (
+          <>
+            <div className="pylori-card">
+              <div className="pylori-muted">Bot Profile</div>
+              <div className="pylori-kpi-value">{data.domains.length}</div>
+              <div className="pylori-muted">propose-only / 医療行為遮断</div>
+            </div>
+            <div className="pylori-card">
+              <div className="pylori-muted">一次資料台帳</div>
+              <div className="pylori-kpi-value">{data.sources.length}</div>
+              <div className="pylori-muted">
+                検証済 {data.sources.filter((s) => s.verificationStatus === "verified").length} 件
+              </div>
+            </div>
+            <div className="pylori-card">
+              <div className="pylori-muted">啓蒙ガイド / Aozora 草稿</div>
+              <div className="pylori-kpi-value">
+                {data.guides.length} / {data.aozoraDrafts.length}
+              </div>
+              <div className="pylori-muted">Legal + オーナー承認必須</div>
+            </div>
+            <div className="pylori-card">
+              <div className="pylori-muted">端末内チェック項目</div>
+              <div className="pylori-kpi-value">{data.journeySteps.length}</div>
+              <div className="pylori-muted">この内容は端末の外に送られません</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pylori-card">
+              <div className="pylori-muted">公開承認済みガイド</div>
+              <div className="pylori-kpi-value">{publicApprovedGuides.length}</div>
+              <div className="pylori-muted">一次資料検証 + Legal 確認済のみ</div>
+            </div>
+            <div className="pylori-card">
+              <div className="pylori-muted">受診前チェック項目（端末内）</div>
+              <div className="pylori-kpi-value">{data.journeySteps.length}</div>
+              <div className="pylori-muted">この内容は端末の外に送られません</div>
+            </div>
+          </>
+        )}
       </section>
 
       {loading ? (
@@ -282,162 +352,178 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
         <>
           {tab === "awareness" && (
             <section className="pylori-card" aria-label="啓蒙・受診ガイド">
-              <h2>一般向け啓蒙ガイド（Legal 確認・一次資料引用ゲート付き）</h2>
-              <div className="pylori-table-wrap">
-                <table className="pylori-table">
-                  <thead>
-                    <tr>
-                      <th>タイトル</th>
-                      <th>対象</th>
-                      <th>Legal 状態</th>
-                      <th>公開状態</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.guides.map((g) => (
-                      <tr key={String(g.guideId)}>
-                        <td>
-                          <strong>{String(g.title)}</strong>
-                          <div className="pylori-muted">{String(g.summaryText)}</div>
-                        </td>
-                        <td>{String(g.targetAudience)}</td>
-                        <td>
-                          <span className={badgeClass(String(g.legalGateStatus))}>
-                            {String(g.legalGateStatus)}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={badgeClass(String(g.status))}>{String(g.status)}</span>
-                        </td>
+              <h2>
+                {isOperatorMode
+                  ? "一般向け啓蒙ガイド（未承認ドラフト・承認台帳含む）"
+                  : "公的資料に基づく一般向け啓発・受診ガイド"}
+              </h2>
+              {visibleGuides.length === 0 ? (
+                <p role="status" className="pylori-muted">
+                  現在、一次資料の公式 URL・引用検証および Legal 確認が完了した公開済みガイドはありません。公開準備が整うまで未検証ドラフトは表示されません。受診や症状に関する判断は医療機関・医師へご相談ください。
+                </p>
+              ) : (
+                <div className="pylori-table-wrap">
+                  <table className="pylori-table">
+                    <thead>
+                      <tr>
+                        <th>タイトル</th>
+                        <th>対象</th>
+                        <th>Legal 状態</th>
+                        <th>公開状態</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="pylori-action-row">
-                <div className="pylori-field">
-                  <label htmlFor="pylori-guide-summary">解説要約 (医療行為・効能断定禁止)</label>
-                  <input
-                    id="pylori-guide-summary"
-                    className="pylori-input"
-                    type="text"
-                    value={guideSummaryInput}
-                    onChange={(e) => setGuideSummaryInput(e.target.value)}
-                  />
+                    </thead>
+                    <tbody>
+                      {visibleGuides.map((g) => (
+                        <tr key={String(g.guideId)}>
+                          <td>
+                            <strong>{String(g.title)}</strong>
+                            <div className="pylori-muted">{String(g.summaryText)}</div>
+                          </td>
+                          <td>{String(g.targetAudience)}</td>
+                          <td>
+                            <span className={badgeClass(String(g.legalGateStatus))}>
+                              {String(g.legalGateStatus)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={badgeClass(String(g.status))}>{String(g.status)}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-              <PyloriActionConfirmDialog
-                title="啓蒙ガイド下書きを作成"
-                triggerLabel="啓蒙ガイド下書きを作成 (OSDK)"
-                textLabel="ガイドタイトル"
-                initialText="除菌後の判定検査を忘れずに受ける理由（下書き）"
-                getCurrentRoute={() => bundle.getRouteState().route}
-                runWithBoundRoute={bundle.runWithBoundRoute}
-                buildParameters={(titleText) => ({
-                  domainId: "domain:pylori-awareness",
-                  sourceId: "src:who-gastric-cancer-fact",
-                  title: titleText,
-                  summaryText: guideSummaryInput,
-                  disclaimerText: NON_MEDICAL_DISCLAIMER,
-                  targetAudience: "general-public",
-                })}
-                validateDryRun={async (params) => {
-                  const res = await bundle
-                    .client(createAwarenessGuide)
-                    .applyAction(params, { $validateOnly: true });
-                  return extractValidationPreview(res, [
-                    `タイトル: ${params.title}`,
-                    "状態: draft / legal-pending（Legal 確認後に有効化）",
-                  ]);
-                }}
-                applyAction={async (params) => {
-                  await bundle.client(createAwarenessGuide).applyAction(params);
-                }}
-              />
+              )}
 
-              <h3 style={{ marginTop: "1.25rem" }}>Aozora.app 啓発投稿草稿（X / LinkedIn 等禁止・二段階承認）</h3>
-              <div className="pylori-table-wrap">
-                <table className="pylori-table">
-                  <thead>
-                    <tr>
-                      <th>ID / チャネル</th>
-                      <th>本文</th>
-                      <th>一次資料</th>
-                      <th>Legal / オーナー</th>
-                      <th>状態</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.aozoraDrafts.map((d) => (
-                      <tr key={String(d.draftId)}>
-                        <td>
-                          <span className="pylori-mono">{String(d.draftId)}</span>
-                          <div>{String(d.channel)}</div>
-                        </td>
-                        <td>{String(d.postBody)}</td>
-                        <td>{d.sourceVerified ? "verified" : "unverified"}</td>
-                        <td>
-                          {String(d.legalGateStatus)} / {String(d.ownerApprovalStatus)}
-                        </td>
-                        <td>
-                          <span className={badgeClass(String(d.status))}>{String(d.status)}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="pylori-action-row">
-                <div className="pylori-field">
-                  <label htmlFor="pylori-aozora-channel">発信チャネル (aozora.app のみ)</label>
-                  <input
-                    id="pylori-aozora-channel"
-                    className="pylori-input"
-                    type="text"
-                    value={aozoraChannelInput}
-                    onChange={(e) => setAozoraChannelInput(e.target.value)}
+              {isOperatorMode && (
+                <>
+                  <div className="pylori-action-row">
+                    <div className="pylori-field">
+                      <label htmlFor="pylori-guide-summary">解説要約 (医療行為・効能断定禁止)</label>
+                      <input
+                        id="pylori-guide-summary"
+                        className="pylori-input"
+                        type="text"
+                        value={guideSummaryInput}
+                        onChange={(e) => setGuideSummaryInput(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <PyloriActionConfirmDialog
+                    title="啓蒙ガイド下書きを作成"
+                    triggerLabel="啓蒙ガイド下書きを作成 (OSDK)"
+                    textLabel="ガイドタイトル"
+                    initialText="除菌後の判定検査を忘れずに受ける理由（下書き）"
+                    getCurrentRoute={() => bundle.getRouteState().route}
+                    runWithBoundRoute={bundle.runWithBoundRoute}
+                    buildParameters={(titleText) => ({
+                      domainId: "domain:pylori-awareness",
+                      sourceId: "src:who-gastric-cancer-fact",
+                      title: titleText,
+                      summaryText: guideSummaryInput,
+                      disclaimerText: NON_MEDICAL_DISCLAIMER,
+                      targetAudience: "general-public",
+                    })}
+                    validateDryRun={async (params) => {
+                      const res = await bundle
+                        .client(createAwarenessGuide)
+                        .applyAction(params, { $validateOnly: true });
+                      return extractValidationPreview(res, [
+                        `タイトル: ${params.title}`,
+                        "状態: draft / legal-pending（Legal 確認後に有効化）",
+                      ]);
+                    }}
+                    applyAction={async (params) => {
+                      await bundle.client(createAwarenessGuide).applyAction(params);
+                    }}
                   />
-                </div>
-              </div>
-              <PyloriActionConfirmDialog
-                title="Aozora.app 啓発草稿を作成"
-                triggerLabel="Aozora.app 草稿を作成 (OSDK)"
-                textLabel="Aozora.app 投稿下書き本文"
-                initialText="【啓発下書き】ピロリ菌検査から除菌・除菌後判定までの流れは公的資料を確認のうえ医師にご相談ください。"
-                getCurrentRoute={() => bundle.getRouteState().route}
-                runWithBoundRoute={bundle.runWithBoundRoute}
-                buildParameters={(postBody) => ({
-                  domainId: "domain:pylori-awareness",
-                  guideId: "guide:what-is-h-pylori",
-                  sourceId: "src:who-gastric-cancer-fact",
-                  channel: aozoraChannelInput,
-                  postBody,
-                  citationSummary: "src:who-gastric-cancer-fact (verification pending)",
-                })}
-                validateDryRun={async (params) => {
-                  const res = await bundle
-                    .client(draftAozoraPost)
-                    .applyAction(params, { $validateOnly: true });
-                  return extractValidationPreview(res, [
-                    `チャネル: ${params.channel}`,
-                    "承認ゲート: legal-pending / owner-pending（自動公開は行われません）",
-                  ]);
-                }}
-                applyAction={async (params) => {
-                  await bundle.client(draftAozoraPost).applyAction(params);
-                }}
-              />
+
+                  <h3 style={{ marginTop: "1.25rem" }}>Aozora.app 啓発投稿草稿（X / LinkedIn 等禁止・三段階承認）</h3>
+                  <div className="pylori-table-wrap">
+                    <table className="pylori-table">
+                      <thead>
+                        <tr>
+                          <th>ID / チャネル</th>
+                          <th>本文</th>
+                          <th>一次資料</th>
+                          <th>Legal / オーナー</th>
+                          <th>状態</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.aozoraDrafts.map((d) => (
+                          <tr key={String(d.draftId)}>
+                            <td>
+                              <span className="pylori-mono">{String(d.draftId)}</span>
+                              <div>{String(d.channel)}</div>
+                            </td>
+                            <td>{String(d.postBody)}</td>
+                            <td>{d.sourceVerified ? "verified" : "unverified"}</td>
+                            <td>
+                              {String(d.legalGateStatus)} / {String(d.ownerApprovalStatus)}
+                            </td>
+                            <td>
+                              <span className={badgeClass(String(d.status))}>{String(d.status)}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="pylori-action-row">
+                    <div className="pylori-field">
+                      <label htmlFor="pylori-aozora-channel">発信チャネル (aozora.app のみ)</label>
+                      <input
+                        id="pylori-aozora-channel"
+                        className="pylori-input"
+                        type="text"
+                        value={aozoraChannelInput}
+                        onChange={(e) => setAozoraChannelInput(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <PyloriActionConfirmDialog
+                    title="Aozora.app 啓発草稿を作成"
+                    triggerLabel="Aozora.app 草稿を作成 (OSDK)"
+                    textLabel="Aozora.app 投稿下書き本文"
+                    initialText="【啓発下書き】ピロリ菌検査から除菌後判定までの流れは公的資料を確認のうえ医師にご相談ください。医師の診断に代わるものではありません（一般情報・2026年12月時点）※ボットによる自動投稿です"
+                    getCurrentRoute={() => bundle.getRouteState().route}
+                    runWithBoundRoute={bundle.runWithBoundRoute}
+                    buildParameters={(postBody) => ({
+                      domainId: "domain:pylori-awareness",
+                      guideId: "guide:what-is-h-pylori",
+                      sourceId: "src:who-gastric-cancer-fact",
+                      channel: aozoraChannelInput,
+                      postBody,
+                      citationSummary: "src:who-gastric-cancer-fact (verification pending)",
+                    })}
+                    validateDryRun={async (params) => {
+                      const res = await bundle
+                        .client(draftAozoraPost)
+                        .applyAction(params, { $validateOnly: true });
+                      return extractValidationPreview(res, [
+                        `チャネル: ${params.channel}`,
+                        "承認ゲート: legal-pending / owner-pending / bot 明示確認（自動公開は行われません）",
+                      ]);
+                    }}
+                    applyAction={async (params) => {
+                      await bundle.client(draftAozoraPost).applyAction(params);
+                    }}
+                  />
+                </>
+              )}
             </section>
           )}
 
           {tab === "journey" && (
-            <section className="pylori-card" aria-label="検査・除菌ナビ（端末内）">
-              <h2>検査・除菌ナビ（端末内完結 · deviceOnlyFlag=true · PHI 外部送信禁止）</h2>
+            <section className="pylori-card" aria-label="受診前チェックリスト（端末内）">
+              <h2>受診前チェックリスト（この内容は端末の外に送られません · deviceOnlyFlag=true）</h2>
               <p className="pylori-muted">
-                このタブのチェックリストは端末内（<span className="pylori-mono">local-inprocess</span>）でのみ保持され、
-                <span className="pylori-mono">yataverse-loopback</span> への同期は強制遮断されます。氏名・生年月日・電話番号・メールアドレス・診察券番号等は入力しないでください。
+                この内容は端末の外に送られません（端末内{" "}
+                <span className="pylori-mono">local-inprocess</span> でのみ保持され、
+                <span className="pylori-mono">yataverse-loopback</span>{" "}
+                への送信・読み取りは対象型単位で遮断されます）。症状がある・つらいときは受診をお待ちにならず医療機関を受診してください。
               </p>
               <div className="pylori-table-wrap">
                 <table className="pylori-table">
@@ -519,10 +605,44 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
                   await bundle.client(recordPersonalJourneyStep).applyAction(params);
                 }}
               />
+
+              <div className="pylori-action-row" style={{ marginTop: "0.75rem" }}>
+                <PyloriActionConfirmDialog
+                  title="端末内チェックリストを一括削除"
+                  triggerLabel="端末内データを一括削除 (OSDK)"
+                  confirmLabel="端末内データを削除"
+                  showTextInput={false}
+                  triggerVariant="default"
+                  disabled={data.journeySteps.length === 0}
+                  getCurrentRoute={() => bundle.getRouteState().route}
+                  runWithBoundRoute={bundle.runWithBoundRoute}
+                  buildParameters={() => ({
+                    domainId: "domain:pylori-awareness",
+                    actionName: "clear-personal-journey-steps",
+                    targetObjectType: "PyloriPersonalJourneyStep",
+                    targetObjectId: "all-device-steps",
+                    actorKind: "human",
+                    actorName: "owner",
+                    deviceOnlyFlag: true,
+                  })}
+                  validateDryRun={async (params) => {
+                    const res = await bundle
+                      .client(clearPersonalJourneySteps)
+                      .applyAction(params, { $validateOnly: true });
+                    return extractValidationPreview(res, [
+                      `対象: 端末内チェック項目 ${data.journeySteps.length} 件と関連監査履歴`,
+                      "操作: 端末内から完全削除します（外部送信は行いません）",
+                    ]);
+                  }}
+                  applyAction={async (params) => {
+                    await bundle.client(clearPersonalJourneySteps).applyAction(params);
+                  }}
+                />
+              </div>
             </section>
           )}
 
-          {tab === "catalog" && (
+          {isOperatorMode && tab === "catalog" && (
             <section className="pylori-card" aria-label="検査・製剤カタログ">
               <h2>検査カタログ（pylori-testing · 非診断）</h2>
               <div className="pylori-table-wrap">
@@ -656,7 +776,7 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
             </section>
           )}
 
-          {tab === "pharmacy-supply" && (
+          {isOperatorMode && tab === "pharmacy-supply" && (
             <section className="pylori-card" aria-label="薬剤師・配布計画">
               <h2>薬剤師管理ワークフロー資産（pylori-pharmacy · 調剤/PHI 禁止）</h2>
               <div className="pylori-table-wrap">
@@ -716,7 +836,7 @@ export function PyloriApp({ bundle }: PyloriAppProps) {
             </section>
           )}
 
-          {tab === "profiles-audit" && (
+          {isOperatorMode && tab === "profiles-audit" && (
             <section className="pylori-card" aria-label="6 Bot Profile・監査">
               <h2>6 Bot Profile 編成（cloud-itonami/app-itonami-pylori）</h2>
               <div className="pylori-table-wrap">

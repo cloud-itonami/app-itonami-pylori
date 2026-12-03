@@ -1,6 +1,6 @@
 {
   "schemaVersion": "itonami.registry-proposal.v1",
-  "generatedAt": "2026-12-03T04:36:00Z",
+  "generatedAt": "2026-12-03T04:56:25Z",
   "targetRegistry": "cloud-itonami/app-itonami-itonami-registry",
   "targetAgentRegistry": "com-junkawasaki/root/manifest/agent-registry.edn",
   "previousRepoName": "cloud-itonami/ao-pylori",
@@ -39,12 +39,12 @@
       "profile": {
         "layout": "hermes-profile",
         "path": "hermes/profiles/pylori-awareness",
-        "checksum": "sha256-tree:69fd1ced683eef3c93dbb00a944bb8bddcf43e47042139cf227275dfd9f0eac1",
+        "checksum": "sha256-tree:e302e22040ef15cdd192be40f1e5657ca2726b969123db31f0080554548e2eb0",
         "files": [
           {
             "path": "SOUL.md",
-            "sha256": "722277103166f23d166e7903d870e87a56682f2829e43a7d6364a14243dd1d24",
-            "bytes": 4512
+            "sha256": "8edf943127ec679f9940fe64158761c4ec51291c6ded31ac91b146d3da4b2ef2",
+            "bytes": 5851
           },
           {
             "path": "config.yaml",

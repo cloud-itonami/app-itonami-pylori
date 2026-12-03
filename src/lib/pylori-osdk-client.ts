@@ -1,5 +1,6 @@
 import { createClient, type Client } from "@osdk/client";
 import { LocalFoundryV2Engine } from "./local-foundry-v2";
+import { isDeviceOnlyOsdkRequest } from "./semantic-ui-bridge";
 import { isTauriHostAvailable, tauriOsdkProxy } from "./tauri-ipc";
 
 export const DEFAULT_PYLORI_OSDK_URL = "http://127.0.0.1:8788";
@@ -26,12 +27,6 @@ const LIVE_PUBLICATION_ACTIONS = new Set([
   "setAozoraPostApproval",
   "update-awareness-guide-legal-status",
   "updateAwarenessGuideLegalStatus",
-]);
-
-/** Personal journey steps are strictly device-only and never allowed to traverse yataverse-loopback. */
-const DEVICE_ONLY_LOCAL_ACTIONS = new Set([
-  "record-personal-journey-step",
-  "recordPersonalJourneyStep",
 ]);
 
 function extractActionNameFromPath(pathname: string): string | null {
@@ -99,11 +94,10 @@ export function createPyloriOsdkClient(options?: {
 
     if (
       boundRoute === "yataverse-loopback" &&
-      ((actionName && DEVICE_ONLY_LOCAL_ACTIONS.has(actionName)) ||
-        url.pathname.includes("/objects/PyloriPersonalJourneyStep"))
+      isDeviceOnlyOsdkRequest(url.pathname, parsedBody)
     ) {
       throw new Error(
-        "DEVICE_ONLY_SYNC_FORBIDDEN: 個人チェックリスト (PyloriPersonalJourneyStep) は端末内完結データであり yataverse-loopback への同期・送信は禁止されています。",
+        "DEVICE_ONLY_SYNC_FORBIDDEN: 個人チェックリスト (PyloriPersonalJourneyStep) および端末内監査は端末内完結データであり yataverse-loopback への同期・送信は禁止されています。",
       );
     }
 

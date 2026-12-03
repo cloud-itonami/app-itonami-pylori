@@ -16,27 +16,37 @@ function renderPylori() {
 }
 
 describe("Pylori UI + OSDK Action confirmation workflows", () => {
-  it("renders non-medical disclaimer banner, all 5 tabs, theme toggle, and all 6 bot profiles", async () => {
+  it("defaults to clean public-user view hiding unverified drafts/internal catalogs and switches cleanly to operator mode", async () => {
     renderPylori();
 
     expect(screen.getByRole("note", { name: "非医療行為の免責表示" })).toHaveTextContent(
       NON_MEDICAL_DISCLAIMER,
     );
+    expect(screen.getByRole("note", { name: "非医療行為の免責表示" })).toHaveTextContent(
+      /症状がある・つらいときは/,
+    );
 
-    for (const tabLabel of [
-      "啓蒙・受診ガイド",
-      "検査・除菌ナビ（端末内）",
-      "検査・製剤カタログ",
-      "薬剤師・配布計画",
-      "6 Bot Profile・監査",
-    ]) {
-      expect(screen.getByRole("button", { name: tabLabel })).toBeInTheDocument();
-    }
+    await waitFor(() => {
+      expect(screen.getByText(/公開準備が整うまで未検証ドラフトは表示されません/)).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole("button", { name: "一般向けガイド" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "受診前チェックリスト（端末内）" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "検査・製剤カタログ（内部台帳）" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "薬剤師・配布計画（内部台帳）" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "6 Bot Profile・監査（内部台帳）" })).toBeNull();
+    expect(screen.queryByText(/Aozora.app 啓発投稿草稿/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "ダークテーマへ切替" }));
     expect(screen.getByRole("button", { name: "ライトテーマへ切替" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "6 Bot Profile・監査" }));
+    fireEvent.click(screen.getByRole("button", { name: "内部台帳・運用モードへ切替" }));
+    await waitFor(() => {
+      expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Aozora.app 啓発投稿草稿/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "6 Bot Profile・監査（内部台帳）" }));
     await waitFor(() => {
       expect(screen.getByText("pylori-awareness")).toBeInTheDocument();
     });
@@ -45,29 +55,18 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     expect(screen.getByText("pylori-pharmacy")).toBeInTheDocument();
     expect(screen.getByText("pylori-distribution")).toBeInTheDocument();
     expect(screen.getByText("pylori-testing")).toBeInTheDocument();
-  });
 
-  it("switches across Awareness, Journey, Clinical Catalog, Pharmacy & Supply, and Profiles tabs", async () => {
-    renderPylori();
-
-    await waitFor(() => {
-      expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "検査・除菌ナビ（端末内）" }));
-    expect(screen.getByText(/deviceOnlyFlag=true · PHI 外部送信禁止/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "検査・製剤カタログ" }));
+    fireEvent.click(screen.getByRole("button", { name: "検査・製剤カタログ（内部台帳）" }));
     expect(screen.getByText(/尿素呼気試験（Urea Breath Test）/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "薬剤師・配布計画" }));
+    fireEvent.click(screen.getByRole("button", { name: "薬剤師・配布計画（内部台帳）" }));
     expect(screen.getByText("GLOBAL-BASELINE")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "6 Bot Profile・監査" }));
-    expect(screen.getByText(/領域別 安全・法務境界マトリクス/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "利用者表示へ戻す" }));
+    expect(screen.queryByRole("button", { name: "検査・製剤カタログ（内部台帳）" })).toBeNull();
   });
 
-  it("completes VALIDATE_ONLY -> confirmation dialog -> commit for an on-device journey step without native form submit", async () => {
+  it("completes VALIDATE_ONLY -> confirmation dialog -> commit for journey add & bulk wipe without native form submit", async () => {
     const { container } = (() => {
       const bundle = createPyloriOsdkClient({ preferTauriBridge: false });
       return render(
@@ -80,10 +79,12 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     expect(container.querySelector("form")).toBeNull();
 
     await waitFor(() => {
-      expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
+      expect(screen.getByText(/公開準備が整うまで未検証ドラフトは表示されません/)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "検査・除菌ナビ（端末内）" }));
+    fireEvent.click(screen.getByRole("button", { name: "受診前チェックリスト（端末内）" }));
+    expect(screen.getAllByText(/この内容は端末の外に送られません/).length).toBeGreaterThanOrEqual(1);
+
     const titleInput = screen.getByLabelText("チェック項目タイトル");
     fireEvent.change(titleInput, { target: { value: "主治医に確認したい質問リストを作成する" } });
     fireEvent.click(screen.getByRole("button", { name: "端末内チェック項目を追加 (OSDK)" }));
@@ -96,26 +97,27 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     await waitFor(() => {
       expect(screen.getByText("主治医に確認したい質問リストを作成する")).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "端末内データを一括削除 (OSDK)" }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "端末内データを削除" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("主治医に確認したい質問リストを作成する")).toBeNull();
+    });
   });
 
-  it("surfaces accessible role=alert errors when PHI, medical-boundary violations, or non-Aozora channels are submitted", async () => {
+  it("surfaces accessible role=alert errors when PHI, medical-boundary/advertising violations, or non-Aozora channels are submitted", async () => {
     renderPylori();
 
     await waitFor(() => {
-      expect(screen.getByText(/ピロリ菌とは何か/)).toBeInTheDocument();
-    });
-
-    // Reject non-Aozora channel
-    fireEvent.change(screen.getByLabelText("発信チャネル (aozora.app のみ)"), {
-      target: { value: "x.com" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Aozora.app 草稿を作成 (OSDK)" }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(/AOZORA_CHANNEL_FORBIDDEN/);
+      expect(screen.getByText(/公開準備が整うまで未検証ドラフトは表示されません/)).toBeInTheDocument();
     });
 
     // Reject PHI and medical boundary on Journey tab
-    fireEvent.click(screen.getByRole("button", { name: "検査・除菌ナビ（端末内）" }));
+    fireEvent.click(screen.getByRole("button", { name: "受診前チェックリスト（端末内）" }));
     fireEvent.change(screen.getByLabelText("チェック項目タイトル"), {
       target: { value: "患者名: テスト太郎 必ず治る薬を処方します" },
     });
@@ -125,11 +127,22 @@ describe("Pylori UI + OSDK Action confirmation workflows", () => {
     });
 
     fireEvent.change(screen.getByLabelText("チェック項目タイトル"), {
-      target: { value: "必ず治る薬を処方します" },
+      target: { value: "タケキャブを1日2回 20mg 服用して除菌率95%を目指す" },
     });
     fireEvent.click(screen.getByRole("button", { name: "端末内チェック項目を追加 (OSDK)" }));
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/MEDICAL_BOUNDARY_BLOCKED/);
+    });
+
+    // Reject non-Aozora channel in operator mode
+    fireEvent.click(screen.getByRole("button", { name: "内部台帳・運用モードへ切替" }));
+    fireEvent.click(screen.getByRole("button", { name: "内部ドラフト・Aozora 承認台帳" }));
+    fireEvent.change(screen.getByLabelText("発信チャネル (aozora.app のみ)"), {
+      target: { value: "x.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Aozora.app 草稿を作成 (OSDK)" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/AOZORA_CHANNEL_FORBIDDEN/);
     });
   });
 });

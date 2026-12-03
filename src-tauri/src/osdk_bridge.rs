@@ -198,7 +198,7 @@ impl OsdkBridge {
             };
         }
 
-        if let Err(violation) = gate::validate_non_device_only_egress(&validated_path) {
+        if let Err(violation) = gate::validate_non_device_only_request(&validated_path, req.body.as_ref()) {
             return OsdkProxyResponse {
                 status: 403,
                 route: "local-inprocess".to_string(),
@@ -382,6 +382,25 @@ mod tests {
         );
         assert_eq!(journey_resp.status, 403);
         assert_eq!(journey_resp.body["errorCode"], "DEVICE_ONLY_SYNC_FORBIDDEN");
+
+        let audit_journey_resp = bridge_down.forward_or_fallback(
+            &OsdkProxyRequest {
+                method: "POST".to_string(),
+                path: "/api/v2/ontologies/ri.test/actions/record-audit/apply".to_string(),
+                body: Some(json!({
+                    "options": { "mode": "VALIDATE_AND_EXECUTE" },
+                    "parameters": {
+                        "targetObjectType": "PyloriPersonalJourneyStep",
+                        "deviceOnlyFlag": true,
+                        "summary": "step:001"
+                    }
+                })),
+                expected_route: Some("yataverse-loopback".to_string()),
+            },
+            &store,
+        );
+        assert_eq!(audit_journey_resp.status, 403);
+        assert_eq!(audit_journey_resp.body["errorCode"], "DEVICE_ONLY_SYNC_FORBIDDEN");
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();

@@ -12,7 +12,7 @@ export interface PyloriSeedData {
 }
 
 export const NON_MEDICAL_DISCLAIMER =
-  "本アプリは公開一次資料に基づく一般的な啓蒙・情報整理ツールであり、医師の診察・診断・処方・検査指示または薬剤師の調剤を代替するものではありません。検査や除菌治療の適否は必ず医療機関・医師へご相談ください。";
+  "本アプリは公開一次資料に基づく一般的な啓蒙・情報整理ツールであり、医師の診察・診断・処方・検査指示または薬剤師の調剤を代替するものではありません。検査や除菌治療の適否は必ず医療機関・医師へご相談ください。症状がある・つらいときは、このアプリを待たずに医療機関を受診してください。（2026年12月時点）";
 
 export function createInitialPyloriSeed(): PyloriSeedData {
   const now = "2026-12-03T04:30:00.000Z";
@@ -204,7 +204,7 @@ export function createInitialPyloriSeed(): PyloriSeedData {
         sourceId: "src:who-gastric-cancer-fact",
         channel: "aozora.app",
         postBody:
-          "【啓発下書き・未公開】胃がんリスク要因として知られるピロリ菌（Helicobacter pylori）について、検査の受け方や除菌後の判定確認の重要性を公的ガイドラインに基づき整理していきます。個別の診断・治療方針は必ず医療機関の医師へご相談ください。",
+          "【啓発下書き・未公開】胃がんリスク要因として知られるピロリ菌（Helicobacter pylori）について、検査の受け方や除菌後判定の重要性を公的ガイドラインに基づき整理します。医師の診断に代わるものではありません（一般情報・2026年12月時点）。出典: WHO Fact Sheet（URL検証後に記載） ※ボットによる自動投稿です",
         citationSummary: "Requires verified URL + quote for src:who-gastric-cancer-fact before approval",
         sourceVerified: false,
         legalGateStatus: "legal-pending",
@@ -304,7 +304,7 @@ export function createInitialPyloriSeed(): PyloriSeedData {
         guideId: "guide:pre-visit-and-eradication-flow",
         stepCategory: "pre-visit",
         title: "受診前に現在服用中の胃薬・抗菌薬・アレルギー歴のメモを準備する",
-        checklistNote: "端末内のみに保存され外部へ送信されません。氏名や連絡先等の個人情報は入力しないでください。",
+        checklistNote: "この内容は端末の外に送られません（端末内のみに保存されます。念のため氏名や連絡先等の個人情報は入力しないでください）。",
         completedFlag: false,
         deviceOnlyFlag: true,
         recordedAt: now,
@@ -314,7 +314,7 @@ export function createInitialPyloriSeed(): PyloriSeedData {
         guideId: "guide:pre-visit-and-eradication-flow",
         stepCategory: "post-eradication-check",
         title: "除菌治療完了後、医師が指定した時期に除菌判定検査を受診予定に入れる",
-        checklistNote: "除菌後の判定確認まで含めて主治医の指示に従うためのリテラシー用チェック項目です。",
+        checklistNote: "この内容は端末の外に送られません（除菌後の判定確認まで含めて主治医の指示に従うためのリテラシー用チェック項目です）。",
         completedFlag: false,
         deviceOnlyFlag: true,
         recordedAt: now,
@@ -335,6 +335,7 @@ export function createInitialPyloriSeed(): PyloriSeedData {
         receiptDigestSha256: "sha256:0000000000000000000000000000000000000000000000000000000000000001",
         outcome: "applied",
         summary: "Initialized 6-domain Pylori OSDK catalog with non-medical, device-only PHI, and Legal/owner Aozora guards.",
+        deviceOnlyFlag: false,
         recordedAt: now,
       },
     ],

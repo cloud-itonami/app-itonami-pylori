@@ -10,9 +10,12 @@ import {
   PyloriPersonalJourneyStep,
   PyloriPharmacySopAsset,
   PyloriProgramDomain,
+  clearPersonalJourneySteps,
   createAwarenessGuide,
   draftAozoraPost,
+  recordAudit,
   recordPersonalJourneyStep,
+  registerEvidenceSource,
   setAozoraPostApproval,
   verifyEvidenceSource,
 } from "@itonami/pylori-sdk";
@@ -103,8 +106,19 @@ describe("Pylori Palantir OSDK engine & medical/PHI/Aozora boundaries", () => {
       { $validateOnly: true },
     );
 
-    expect(rejected.result).toBe("INVALID");
-    expect(rejected.submissionCriteria?.[0]?.configuredFailureMessage).toMatch(
+    const clinicalAdRejected = await bundle.client(draftAozoraPost).applyAction(
+      {
+        draftId: "aozora:illegal-ad",
+        domainId: "domain:pylori-awareness",
+        guideId: "guide:what-is-h-pylori",
+        sourceId: "src:who-gastric-cancer-fact",
+        channel: "aozora.app",
+        postBody: "タケキャブで除菌率95%！胃がんを防げるおすすめのクリニック ※ボット",
+      },
+      { $validateOnly: true },
+    );
+    expect(clinicalAdRejected.result).toBe("INVALID");
+    expect(clinicalAdRejected.submissionCriteria?.[0]?.configuredFailureMessage).toMatch(
       /MEDICAL_BOUNDARY_BLOCKED/,
     );
   });
@@ -197,6 +211,29 @@ describe("Pylori Palantir OSDK engine & medical/PHI/Aozora boundaries", () => {
       /LEGAL_OR_OWNER_GATE_UNSATISFIED/,
     );
 
+    await bundle.client(draftAozoraPost).applyAction({
+      draftId: "aozora:missing-bot-disclosure",
+      domainId: "domain:pylori-awareness",
+      guideId: "guide:what-is-h-pylori",
+      sourceId: "src:who-gastric-cancer-fact",
+      channel: "aozora.app",
+      postBody: "公的資料に基づく一般情報です。医師の診断に代わるものではありません。",
+    });
+
+    const botDisclosureBlocked = await bundle.client(setAozoraPostApproval).applyAction(
+      {
+        objectToModifyParameter: "aozora:missing-bot-disclosure",
+        legalGateStatus: "legal-approved",
+        ownerApprovalStatus: "owner-approved",
+        status: "approved-ready",
+      },
+      { $validateOnly: true },
+    );
+    expect(botDisclosureBlocked.result).toBe("INVALID");
+    expect(botDisclosureBlocked.submissionCriteria?.[0]?.configuredFailureMessage).toMatch(
+      /BOT_DISCLOSURE_REQUIRED/,
+    );
+
     await bundle.client(setAozoraPostApproval).applyAction({
       objectToModifyParameter: "aozora:pylori-awareness-001",
       legalGateStatus: "legal-approved",
@@ -204,11 +241,13 @@ describe("Pylori Palantir OSDK engine & medical/PHI/Aozora boundaries", () => {
       status: "approved-ready",
     });
     const drafts = await bundle.client(PyloriAozoraDraft).fetchPage({ $pageSize: 20 });
-    expect(drafts.data[0].status).toBe("approved-ready");
+    expect(drafts.data.find((d) => d.draftId === "aozora:pylori-awareness-001")?.status).toBe(
+      "approved-ready",
+    );
     expect(drafts.data[0].sourceVerified).toBe(true);
   });
 
-  it("enforces deviceOnlyFlag=true and blocks yataverse-loopback egress for PyloriPersonalJourneyStep", async () => {
+  it("enforces deviceOnlyFlag=true, sanitizes audit summary to stepId only, supports wipe, and blocks yataverse-loopback by object type", async () => {
     const bundle = createPyloriOsdkClient({ preferTauriBridge: false });
 
     const nonDeviceRejected = await bundle.client(recordPersonalJourneyStep).applyAction(
@@ -226,6 +265,21 @@ describe("Pylori Palantir OSDK engine & medical/PHI/Aozora boundaries", () => {
       /DEVICE_ONLY_REQUIRED/,
     );
 
+    const secretNoteTitle = "極秘メモ_服用胃薬アレルギー確認";
+    await bundle.client(recordPersonalJourneyStep).applyAction({
+      stepId: "step:sanitized-001",
+      guideId: "guide:pre-visit-and-eradication-flow",
+      title: secretNoteTitle,
+      checklistNote: "この内容は端末の外に送られません",
+      deviceOnlyFlag: true,
+    });
+    const auditsAfterJourney = await bundle.client(PyloriAuditRecord).fetchPage({ $pageSize: 20 });
+    const latestAudit = auditsAfterJourney.data[0];
+    expect(latestAudit.targetObjectType).toBe("PyloriPersonalJourneyStep");
+    expect(latestAudit.deviceOnlyFlag).toBe(true);
+    expect(String(latestAudit.summary)).toContain("step:sanitized-001");
+    expect(String(latestAudit.summary)).not.toContain(secretNoteTitle);
+
     await expect(
       bundle.runWithBoundRoute("yataverse-loopback", () =>
         bundle.client(recordPersonalJourneyStep).applyAction({
@@ -237,6 +291,67 @@ describe("Pylori Palantir OSDK engine & medical/PHI/Aozora boundaries", () => {
         }),
       ),
     ).rejects.toThrow(/DEVICE_ONLY_SYNC_FORBIDDEN/);
+
+    // Warm recordAudit actionType metadata via $validateOnly before asserting bound loopback block
+    const auditPreflight = await bundle.client(recordAudit).applyAction(
+      {
+        domainId: "domain:pylori-program",
+        actionName: "catalog-sync-probe",
+        targetObjectType: "PyloriProgramDomain",
+        targetObjectId: "domain:pylori-program",
+        deviceOnlyFlag: false,
+        summary: "preflight audit schema warm-up",
+      },
+      { $validateOnly: true },
+    );
+    expect(auditPreflight.result).toBe("VALID");
+
+    await expect(
+      bundle.runWithBoundRoute("yataverse-loopback", () =>
+        bundle.client(recordAudit).applyAction({
+          domainId: "domain:pylori-awareness",
+          actionName: "manual-journey-sync",
+          targetObjectType: "PyloriPersonalJourneyStep",
+          targetObjectId: "step:sanitized-001",
+          deviceOnlyFlag: true,
+          summary: "attempt loopback export",
+        }),
+      ),
+    ).rejects.toThrow(/DEVICE_ONLY_SYNC_FORBIDDEN/);
+
+    await expect(
+      bundle.runWithBoundRoute("yataverse-loopback", () =>
+        bundle.client(PyloriPersonalJourneyStep).fetchPage({ $pageSize: 10 }),
+      ),
+    ).rejects.toThrow(/DEVICE_ONLY_SYNC_FORBIDDEN/);
+
+    await expect(
+      bundle.runWithBoundRoute("yataverse-loopback", () =>
+        bundle.client(recordAudit).applyAction({
+          domainId: "domain:pylori-program",
+          actionName: "catalog-sync-probe",
+          targetObjectType: "PyloriProgramDomain",
+          targetObjectId: "domain:pylori-program",
+          deviceOnlyFlag: false,
+          summary: "non-device probe reaches route availability check",
+        }),
+      ),
+    ).rejects.toThrow(/ROUTE_UNAVAILABLE_FAIL_CLOSED/);
+
+    await bundle.client(clearPersonalJourneySteps).applyAction({
+      domainId: "domain:pylori-awareness",
+      actionName: "clear-personal-journey-steps",
+      targetObjectType: "PyloriPersonalJourneyStep",
+      targetObjectId: "all-device-steps",
+      actorKind: "human",
+      actorName: "owner",
+      deviceOnlyFlag: true,
+    });
+    const stepsAfterWipe = await bundle.client(PyloriPersonalJourneyStep).fetchPage({ $pageSize: 20 });
+    expect(stepsAfterWipe.data.length).toBe(0);
+    const auditsAfterWipe = await bundle.client(PyloriAuditRecord).fetchPage({ $pageSize: 20 });
+    expect(auditsAfterWipe.data[0].actionName).toBe("clear-personal-journey-steps");
+    expect(auditsAfterWipe.data.some((a) => String(a.summary).includes(secretNoteTitle))).toBe(false);
   });
 
   it("keeps live external publication wire fail-closed on yataverse-loopback by default", async () => {

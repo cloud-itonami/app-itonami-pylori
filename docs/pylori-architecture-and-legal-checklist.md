@@ -3,7 +3,7 @@
 - **対象リポジトリ**: `cloud-itonami/app-itonami-pylori`（旧 `cloud-itonami/ao-pylori`、branch `feat/pylori-awareness-osdk-dapp`）
 - **専任 bot 提案**: 21mbp ローカル Orca bot `Pylori`（オーナー作成承認待ち）
 - **実行プロファイル**: `restricted-wasm-v1`（`KOTOBA-159` 準拠、`app-descriptor.json`）
-- **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 12 Actions、Palantir `osdk-ts` v2.96.0 + Tauri v3 `3.0.0-alpha.6`）
+- **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 13 Actions、Palantir `osdk-ts` v2.96.0 + Tauri v3 `3.0.0-alpha.6`）
 
 ---
 
@@ -28,17 +28,18 @@
   `PyloriProgramDomain`, `PyloriEvidenceSource`, `PyloriAwarenessGuide`, `PyloriAozoraDraft`, `PyloriDiagnosticMethod`, `PyloriEradicationRegimen`, `PyloriPharmacySopAsset`, `PyloriDistributionPlan`, `PyloriPersonalJourneyStep`, `PyloriAuditRecord`
 - **11 Link Types**:
   `pylori-domain-sources`, `pylori-domain-guides`, `pylori-domain-diagnostics`, `pylori-domain-regimens`, `pylori-domain-pharmacy-assets`, `pylori-domain-distribution-plans`, `pylori-domain-audits`, `pylori-source-guides`, `pylori-guide-aozora-drafts`, `pylori-source-aozora-drafts`, `pylori-guide-journey-steps`
-- **12 Actions**:
-  `register-evidence-source`, `verify-evidence-source`, `create-awareness-guide`, `update-awareness-guide-legal-status`, `draft-aozora-post`, `set-aozora-post-approval`, `upsert-diagnostic-method`, `upsert-eradication-regimen`, `upsert-pharmacy-sop-asset`, `upsert-distribution-plan`, `record-personal-journey-step`, `record-audit`
+- **13 Actions**:
+  `register-evidence-source`, `verify-evidence-source`, `create-awareness-guide`, `update-awareness-guide-legal-status`, `draft-aozora-post`, `set-aozora-post-approval`, `upsert-diagnostic-method`, `upsert-eradication-regimen`, `upsert-pharmacy-sop-asset`, `upsert-distribution-plan`, `record-personal-journey-step`, `clear-personal-journey-steps`, `record-audit`
 
 ---
 
 ## 3. 安全境界とフェイルクローズ制御
 
-1. **非医療行為ガード（TS + Rust `gate.rs` 二重強制）**: 処方・診断・個別用量指示・効能保証・受診妨害フレーズを `MEDICAL_BOUNDARY_BLOCKED` で拒否。
-2. **PHI 端末内完結ガード**: メールアドレス・電話番号・12桁個人番号・患者識別ラベル（`患者名` / `生年月日` / `診察券番号` / `保険証番号`）を `PHI_DATA_BLOCKED` で拒否。さらに `PyloriPersonalJourneyStep` は `deviceOnlyFlag=true` 必須かつ `yataverse-loopback` への通信を `DEVICE_ONLY_SYNC_FORBIDDEN` で遮断。
-3. **Aozora.app 限定＆二段階承認ゲート**: `channel !== "aozora.app"` は `AOZORA_CHANNEL_FORBIDDEN` で拒否。`approved-ready` への昇格は `sourceVerified=true` + `legalGateStatus=legal-approved` + `ownerApprovalStatus=owner-approved` のすべてを満たさない限り `UNVERIFIED_SOURCE_CITATION_BLOCKED` / `LEGAL_OR_OWNER_GATE_UNSATISFIED` で拒否。外部公開 wire 自体も既定閉鎖（`LIVE_PUBLICATION_WIRE_CLOSED`）。
-4. **`restricted-wasm-v1` 適合**: ネイティブ `<form>`・`window.confirm`・`alert` を使わず、`VALIDATE_ONLY` dry-run → 明示確認ダイアログ → 経路一致確認（`ROUTE_MISMATCH_FAIL_CLOSED`）で実行。
+1. **非医療行為・薬機法/医療広告ガード（TS + Rust `gate.rs` 二重強制）**: 処方・診断・個別用量指示・効能保証・受診妨害に加え、特定製剤ブランド名・特定医療機関の宣伝/推奨・「除菌率XX%」「胃がんを防げる」等の予防断定を同一ルールで `MEDICAL_BOUNDARY_BLOCKED` として拒否。
+2. **PHI 端末内完結 & 対象型ベース遮断**: メールアドレス・電話番号・12桁個人番号・患者識別ラベルを `PHI_DATA_BLOCKED` で拒否。`record-personal-journey-step` の監査 `summary` には入力本文を出さず `stepId` のみを記録し、`PyloriPersonalJourneyStep` または `deviceOnlyFlag=true`（journey 由来の `PyloriAuditRecord` を含む）を対象型単位で `yataverse-loopback` への書込み・読出しから `DEVICE_ONLY_SYNC_FORBIDDEN` で遮断。さらに UI から `clear-personal-journey-steps` で端末内データを一括削除可能。
+3. **Aozora.app 限定＆三段階ゲート**: `channel !== "aozora.app"` は `AOZORA_CHANNEL_FORBIDDEN` で拒否。`approved-ready` への昇格は `sourceVerified=true` + `legalGateStatus=legal-approved` + `ownerApprovalStatus=owner-approved` + ボット投稿明示（`BOT_DISCLOSURE_REQUIRED`）を必須とし、一般利用者画面には `legal-approved` かつ検証済み一次資料に紐づくガイドのみを表示（未承認ドラフト・内部台帳は非表示）。外部公開 wire 自体も既定閉鎖（`LIVE_PUBLICATION_WIRE_CLOSED`）。
+4. **プライバシーポリシー草案**: [`docs/privacy-policy-draft.md`](./privacy-policy-draft.md) を整備し、非医療・受診案内（`2026年12月時点`）・端末内完結・一括削除手段を明記。
+5. **`restricted-wasm-v1` 適合**: ネイティブ `<form>`・`window.confirm`・`alert` を使わず、`VALIDATE_ONLY` dry-run → 明示確認ダイアログ → 経路一致確認（`ROUTE_MISMATCH_FAIL_CLOSED`）で実行。
 
 ---
 

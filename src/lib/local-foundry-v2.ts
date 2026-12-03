@@ -69,6 +69,8 @@ const ACTION_ALIASES: Record<string, string> = {
   upsertDistributionPlan: "upsert-distribution-plan",
   "record-personal-journey-step": "record-personal-journey-step",
   recordPersonalJourneyStep: "record-personal-journey-step",
+  "clear-personal-journey-steps": "clear-personal-journey-steps",
+  clearPersonalJourneySteps: "clear-personal-journey-steps",
   "record-audit": "record-audit",
   recordAudit: "record-audit",
 };
@@ -85,6 +87,7 @@ const ACTION_TARGET_OBJECT: Record<string, PyloriObjectTypeName> = {
   "upsert-pharmacy-sop-asset": "PyloriPharmacySopAsset",
   "upsert-distribution-plan": "PyloriDistributionPlan",
   "record-personal-journey-step": "PyloriPersonalJourneyStep",
+  "clear-personal-journey-steps": "PyloriAuditRecord",
   "record-audit": "PyloriAuditRecord",
 };
 
@@ -97,6 +100,7 @@ const CREATE_ACTIONS = new Set([
   "upsert-pharmacy-sop-asset",
   "upsert-distribution-plan",
   "record-personal-journey-step",
+  "clear-personal-journey-steps",
   "record-audit",
 ]);
 
@@ -317,6 +321,7 @@ export class LocalFoundryV2Engine {
             ownerApprovalStatus: params.ownerApprovalStatus,
             sourceVerified: params.sourceVerified,
             nextStatus: params.status,
+            postBody,
           });
         }
         return { valid: true };
@@ -337,6 +342,7 @@ export class LocalFoundryV2Engine {
           ownerApprovalStatus: params.ownerApprovalStatus ?? draft.ownerApprovalStatus,
           sourceVerified,
           nextStatus: params.status ?? draft.status,
+          postBody: params.postBody ?? draft.postBody,
         });
       }
 
@@ -378,6 +384,10 @@ export class LocalFoundryV2Engine {
         });
       }
 
+      case "clear-personal-journey-steps": {
+        return { valid: true };
+      }
+
       case "record-audit":
       default:
         return this.validateTextFields([params.summary]);
@@ -387,7 +397,13 @@ export class LocalFoundryV2Engine {
   private applyMutation(
     canonicalAction: string,
     params: Record<string, unknown>,
-  ): { domainId: string; targetType: PyloriObjectTypeName; targetId: string; summary: string } {
+  ): {
+    domainId: string;
+    targetType: PyloriObjectTypeName;
+    targetId: string;
+    summary: string;
+    deviceOnlyFlag?: boolean;
+  } {
     const now = new Date().toISOString();
 
     switch (canonicalAction) {
@@ -642,18 +658,38 @@ export class LocalFoundryV2Engine {
           domainId: "domain:pylori-awareness",
           targetType: "PyloriPersonalJourneyStep",
           targetId: stepId,
-          summary: `端末内チェック項目 '${String(params.title)}' をローカル保存`,
+          summary: `端末内チェック項目 ${stepId} をローカル保存`,
+          deviceOnlyFlag: true,
+        };
+      }
+
+      case "clear-personal-journey-steps": {
+        const clearedSteps = this.tables.PyloriPersonalJourneyStep.length;
+        this.tables.PyloriPersonalJourneyStep = [];
+        this.tables.PyloriAuditRecord = this.tables.PyloriAuditRecord.filter(
+          (row) =>
+            row.targetObjectType !== "PyloriPersonalJourneyStep" && row.deviceOnlyFlag !== true,
+        );
+        return {
+          domainId: "domain:pylori-awareness",
+          targetType: "PyloriPersonalJourneyStep",
+          targetId: "all-device-steps",
+          summary: `端末内チェック項目 (${clearedSteps}件) および端末内監査履歴を一括削除`,
+          deviceOnlyFlag: true,
         };
       }
 
       default: {
         const auditId = String(params.auditId || this.nextId("audit"));
         const domainId = String(params.domainId ?? "domain:pylori-program");
+        const targetObjectType = String(params.targetObjectType ?? "PyloriProgramDomain");
+        const deviceOnlyFlag =
+          Boolean(params.deviceOnlyFlag) || targetObjectType === "PyloriPersonalJourneyStep";
         this.tables.PyloriAuditRecord.unshift({
           auditId,
           domainId,
           actionName: String(params.actionName ?? "record-audit"),
-          targetObjectType: String(params.targetObjectType ?? "PyloriProgramDomain"),
+          targetObjectType,
           targetObjectId: String(params.targetObjectId ?? "domain:pylori-program"),
           actorKind: String(params.actorKind ?? "human"),
           actorName: String(params.actorName ?? "owner"),
@@ -663,6 +699,7 @@ export class LocalFoundryV2Engine {
           receiptDigestSha256: computeSyntheticReceiptDigest(`${auditId}:${now}`),
           outcome: String(params.outcome ?? "applied"),
           summary: String(params.summary ?? "manual audit record"),
+          deviceOnlyFlag,
           recordedAt: now,
         });
         return {
@@ -670,6 +707,7 @@ export class LocalFoundryV2Engine {
           targetType: "PyloriAuditRecord",
           targetId: auditId,
           summary: String(params.summary ?? "manual audit record"),
+          deviceOnlyFlag,
         };
       }
     }
@@ -924,6 +962,8 @@ export class LocalFoundryV2Engine {
           ),
           outcome: "applied",
           summary: applied.summary,
+          deviceOnlyFlag:
+            applied.deviceOnlyFlag ?? applied.targetType === "PyloriPersonalJourneyStep",
           recordedAt,
         });
       }

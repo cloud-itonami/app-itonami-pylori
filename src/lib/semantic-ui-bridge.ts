@@ -39,10 +39,28 @@ export const NON_MEDICAL_BOUNDARY_MATRIX = [
 const MEDICAL_BOUNDARY_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /(?:あなた(?:に|へ).*処方|処方します|処方箋を発行)/i, label: "処方指示・処方行為" },
   { pattern: /(?:確定診断します|と診断します|診断結果[:：])/i, label: "診断・医学的判定" },
-  { pattern: /(?:必ず治る|100%\s*除菌|完治を保証|絶対効く)/i, label: "薬機法/医療広告の効能保証表現" },
+  {
+    pattern:
+      /(?:必ず治る|100%\s*除菌|完治を保証|絶対効く|確実に予防できる|絶対に防げる|胃がんを防げる|胃がんを予防できる|除菌で胃がんを防げる|胃がん予防アプリ)/i,
+    label: "薬機法/医療広告の効能保証・予防断定表現",
+  },
+  { pattern: /(?:除菌率\s*\d+(?:\.\d+)?\s*[%％])/i, label: "医療広告・効能数値断定 (除菌率%)" },
   { pattern: /(?:受診は不要|病院に行かなくてよい|自己判断で.*中止)/i, label: "受診妨害・服薬中止指示" },
-  { pattern: /(?:1日\s*\d+\s*回.*\d+\s*mg|\b\d+\s*mg\s*(?:bid|tid|daily)\b)/i, label: "個別用量・服用指示" },
-  { pattern: /\b(?:we prescribe|i prescribe|diagnose you|guaranteed cure)\b/i, label: "prescriptive/diagnostic claim" },
+  { pattern: /(?:1日\s*\d+\s*回.*\d+\s*mg|\b\d+\s*mg\s*(?:bid|tid|daily|\/day)\b)/i, label: "個別用量・服用指示" },
+  {
+    pattern:
+      /(?:タケキャブ|ボノサップ|ボノピオン|ランサップ|ランピオン|ラベキュア|ラベファイン|クラリス錠|クラリシッド|サワシリン|パセトシン|フラジール|タケプロン|ネキシウム|パリエット|アモリン|オメプラール|オメプラゾン)/i,
+    label: "未承認・特定製剤名の宣伝表現",
+  },
+  {
+    pattern:
+      /(?:おすすめのクリニック|おすすめクリニック|おすすめの病院|おすすめの医療機関|評判の良いクリニック|当院で除菌|名医を紹介|\brecommended clinic\b)/i,
+    label: "医療機関の宣伝・推奨表現",
+  },
+  {
+    pattern: /\b(?:we prescribe|i prescribe|diagnose you|guaranteed cure|100%\s*eradication|prevents?\s+gastric\s+cancer)\b/i,
+    label: "prescriptive/diagnostic/efficacy claim",
+  },
 ];
 
 const PHI_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
@@ -97,9 +115,17 @@ export function validateAozoraApprovalGate(input: {
   ownerApprovalStatus: unknown;
   sourceVerified: unknown;
   nextStatus: unknown;
+  postBody?: unknown;
 }): ValidationResult {
   const channelCheck = validateAozoraChannel(input.channel);
   if (!channelCheck.valid) return channelCheck;
+
+  if (input.postBody !== undefined) {
+    const phiCheck = validateNoPhi(input.postBody);
+    if (!phiCheck.valid) return phiCheck;
+    const medCheck = validateMedicalBoundary(input.postBody);
+    if (!medCheck.valid) return medCheck;
+  }
 
   const nextStatus = String(input.nextStatus ?? "draft").trim();
   if (nextStatus === "approved-ready" || nextStatus === "published") {
@@ -118,6 +144,13 @@ export function validateAozoraApprovalGate(input: {
         valid: false,
         reason:
           "LEGAL_OR_OWNER_GATE_UNSATISFIED: Aozora.app 公開には Legal 確認 (legal-approved) とオーナー承認 (owner-approved) の両方が必要です。",
+      };
+    }
+    if (input.postBody !== undefined && !/bot|ボット/i.test(String(input.postBody ?? ""))) {
+      return {
+        valid: false,
+        reason:
+          "BOT_DISCLOSURE_REQUIRED: Aozora.app 公開承認にはボットによる投稿である旨の明示 (bot / ボット表記) が必須です。",
       };
     }
   }
@@ -155,6 +188,45 @@ export function validateActorKind(raw: unknown): ValidationResult {
     return { valid: false, reason: `INVALID_ACTOR_KIND: human または ai-agent が必須です (${kind})` };
   }
   return { valid: true };
+}
+
+const DEVICE_ONLY_ACTION_NAMES = new Set([
+  "record-personal-journey-step",
+  "recordPersonalJourneyStep",
+  "clear-personal-journey-steps",
+  "clearPersonalJourneySteps",
+]);
+
+function valueReferencesDeviceOnly(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") {
+    return value === "PyloriPersonalJourneyStep" || DEVICE_ONLY_ACTION_NAMES.has(value);
+  }
+  if (Array.isArray(value)) {
+    return value.some(valueReferencesDeviceOnly);
+  }
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    if (record.deviceOnlyFlag === true) return true;
+    for (const key of ["objectType", "targetObjectType", "objectTypeApiName", "objectTypeId"]) {
+      if (record[key] === "PyloriPersonalJourneyStep") return true;
+    }
+    if (typeof record.actionName === "string" && DEVICE_ONLY_ACTION_NAMES.has(record.actionName)) {
+      return true;
+    }
+    return Object.values(record).some(valueReferencesDeviceOnly);
+  }
+  return false;
+}
+
+export function isDeviceOnlyOsdkRequest(pathname: string, body?: unknown): boolean {
+  for (const actionName of DEVICE_ONLY_ACTION_NAMES) {
+    if (pathname.includes(actionName)) return true;
+  }
+  if (pathname.includes("PyloriPersonalJourneyStep")) {
+    return true;
+  }
+  return valueReferencesDeviceOnly(body);
 }
 
 export function computeSyntheticReceiptDigest(seed: string): string {

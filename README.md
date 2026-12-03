@@ -19,7 +19,8 @@ These bots and the Itonami dapp organise public primary-source knowledge and non
 
 ## Itonami DApp (Tauri v3 + Palantir OSDK)
 
-- **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 12 Actions in `ontology/ontology.mts`）
+- **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 13 Actions in `ontology/ontology.mts`）
+- **Privacy & Surface Separation**: [`docs/privacy-policy-draft.md`](./docs/privacy-policy-draft.md) · Default `public-user` view hides unverified drafts and internal catalogs; includes on-device `clear-personal-journey-steps` wipe action.
 - **Runtime Profile**: `restricted-wasm-v1` (`app-descriptor.json`), `phiPolicy: device-only-no-egress`
 - **Tooling**: `pnpm@10.17.1`, `.ts`/`.tsx`/`.mts` only (zero `.mjs`, zero `package-lock.json`, zero `jp-go-dds`)
 - **Commands**:
