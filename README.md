@@ -1,42 +1,39 @@
-# ao-pylori
+# app-itonami-pylori — H. pylori 啓蒙・対策・駆除支援（6 Bot Profile + Tauri v3 / Palantir OSDK Itonami App）
 
-Name-taking: `ao-pylori` is an AO family repository (cloud-itonami `ao-*` bound
-agent repos, cf. `ao-hiraku`) for the global H. pylori (Helicobacter pylori)
-control programme. It holds the durable source of the `pylori-*` Hermes bot
-profiles under `hermes/profiles/<name>/` (registry index:
-`com-junkawasaki/root/manifest/agent-registry.edn`).
+`cloud-itonami/app-itonami-pylori`（旧 `ao-pylori`）は、全世界のピロリ菌（*Helicobacter pylori*）対策（啓蒙・検査・製剤・薬剤師管理・配布計画）を扱う **6 つの Hermes/Itonami bot profile**（`hermes/profiles/pylori-*`）と、**Tauri v3 (`3.0.0-alpha.6`) + Palantir OSDK (`osdk-ts` v2.96.0) + `restricted-wasm-v1`** で実装した Itonami dapp 本体を統合したリポジトリです。
 
-## Family
+## Family (6 bot profiles)
 
-| profile | domain | cadence |
-|---|---|---|
-| pylori-program | programme coordination, cross-domain gaps | daily |
-| pylori-formulary | 製剤: eradication formulary catalog (regimens, dosage forms, resistance context) | weekly |
-| pylori-pharmacy | 薬剤師管理: pharmacist workflow assets (dispensing SOP, medication review, adherence, pharmacovigilance schemas) | weekly |
-| pylori-distribution | 配布: demand estimation, allocation plans, stock ledger schema, direct-first procurement candidates | weekly |
-| pylori-testing | 検査: diagnostics catalog (UBT, stool antigen, serology, rapid urease, culture/AST, molecular), test-and-treat algorithms, QC | weekly |
+| profile | domain | cadence | catalog / scope |
+|---|---|---|---|
+| `pylori-program` | 統括 | daily (`20 7 * * *`) | `program-state.edn` — cross-domain gap coordination |
+| `pylori-awareness` | 啓蒙・リテラシー支援 | weekly Fri (`10 8 * * 5`) | `awareness-catalog.edn` — public literacy guides, checklists, Legal/owner-gated `aozora.app` drafts |
+| `pylori-formulary` | 製剤 | weekly Mon (`10 8 * * 1`) | `formulary-catalog.edn` — eradication regimens, dosage forms, WHO EML, resistance context |
+| `pylori-pharmacy` | 薬剤師管理 | weekly Tue (`10 8 * * 2`) | `pharmacy-catalog.edn` — dispensing SOP templates, adherence & pharmacovigilance schemas |
+| `pylori-distribution` | 配布計画 | weekly Wed (`10 8 * * 3`) | `distribution-catalog.edn` — demand estimation, allocation plans, stock schema, direct-first candidates |
+| `pylori-testing` | 検査 | weekly Thu (`10 8 * * 4`) | `testing-catalog.edn` — diagnostics catalog (UBT, stool antigen, serology, RUT, culture/AST, molecular), QC |
 
 ## Boundary (this is a design invariant)
 
-These bots organise knowledge and plans only. They do not prescribe, dispense,
-diagnose, order or run tests, manufacture, purchase, pay, ship goods, handle
-patient-identifiable data, or contact patients or providers. Clinical and
-regulatory acts are licensed human work. Every capability decision is in each
-profile's `yakuwari.edn` (unlisted = blocked); `SOUL.md` only points at it.
+These bots and the Itonami dapp organise public primary-source knowledge and non-medical plans only. They **do not** prescribe, dispense, diagnose, order or run tests, manufacture, purchase, pay, ship goods, provide individual medical advice, run non-`aozora.app` SNS outreach, handle/transmit patient-identifiable data (PHI), or contact patients or healthcare providers. Clinical and regulatory acts are licensed human work. Every capability decision is in each profile's ASCII-only `yakuwari.edn` (unlisted = blocked); `SOUL.md` points at it, and both TypeScript (`src/lib/semantic-ui-bridge.ts`, `src/lib/local-foundry-v2.ts`, `src/lib/pylori-osdk-client.ts`) and Tauri Rust (`src-tauri/src/gate.rs`, `src-tauri/src/osdk_bridge.rs`) enforce fail-closed runtime boundaries.
 
-## Source of truth
+## Itonami DApp (Tauri v3 + Palantir OSDK)
 
-- `hermes/profiles/<name>/` here is the durable source. The running copy on the
-  host is `~/.hermes/profiles/<name>/` (Hermes runtime).
-- `.env` (API keys) exists on the host only and is never committed
-  (secret policy: ADR-2609241900, secrets live in kagi; repo holds references).
-- Catalogs start empty on purpose: entries require a quoted source with URL and
-  retrieved date (`workspace/sources.edn`). `:url :unverified` is UNVERIFIED,
-  not valid.
-- Measurement of record: `scripts/<name>_evidence.py` (read-only, local files,
-  no network). `workspace/ledger.jsonl` is append-only.
+- **Ontology RID**: `ri.ontology.yataverse.ontology.pylori`（10 Object Types / 11 Link Types / 12 Actions in `ontology/ontology.mts`）
+- **Runtime Profile**: `restricted-wasm-v1` (`app-descriptor.json`), `phiPolicy: device-only-no-egress`
+- **Tooling**: `pnpm@10.17.1`, `.ts`/`.tsx`/`.mts` only (zero `.mjs`, zero `package-lock.json`, zero `jp-go-dds`)
+- **Commands**:
+  - `pnpm install`
+  - `pnpm run osdk:all`
+  - `pnpm run check`
+  - `pnpm test`
+  - `pnpm run build`
+  - `pnpm run tauri:test`
 
-## Regenerating profiles
+## Source of truth & Evidence Scripts
 
-`scripts/gen-profiles.py` writes both the repo copy and the host copy from one
-spec table. Edit the spec, re-run, then re-register cron jobs if prompts changed.
+- `hermes/profiles/<name>/` is the durable source.
+- `.env` (API keys) exists on a runtime host only and is never committed.
+- Catalogs start empty on purpose: entries require a verified official URL, verbatim quote, and retrieved date (`workspace/sources.edn`). `:url :unverified` is UNVERIFIED, not valid.
+- Measurement of record: `scripts/<name>_evidence.py` (read-only, local files, no network).
+- Regenerating profiles into the repo without modifying host runtime files: `python3 scripts/gen-profiles.py --repo-only`.

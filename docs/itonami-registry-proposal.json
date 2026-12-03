@@ -1,0 +1,463 @@
+{
+  "schemaVersion": "itonami.registry-proposal.v1",
+  "generatedAt": "2026-12-03T04:36:00Z",
+  "targetRegistry": "cloud-itonami/app-itonami-itonami-registry",
+  "targetAgentRegistry": "com-junkawasaki/root/manifest/agent-registry.edn",
+  "previousRepoName": "cloud-itonami/ao-pylori",
+  "repository": "cloud-itonami/app-itonami-pylori",
+  "linearIssues": [
+    "AWAI-754",
+    "JUN-95",
+    "JUN-1391"
+  ],
+  "app": {
+    "appId": "pylori",
+    "identifier": "network.itonami.pylori",
+    "repository": "cloud-itonami/app-itonami-pylori",
+    "runtime": "restricted-wasm-v1",
+    "handlesUserDataOrExternalComms": false,
+    "phiPolicy": "device-only-no-egress",
+    "ontologyRid": "ri.ontology.yataverse.ontology.pylori",
+    "legalGate": "pending-legal-review"
+  },
+  "profiles": [
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-awareness",
+      "name": "pylori-awareness",
+      "version": "0.1.0",
+      "description": "pylori-awareness: curates cited public-health awareness guides, test-and-treat literacy checklists, and Legal/owner-gated Aozora.app draft posts for H. pylori prevention and eradication; propose-only, no medical advice or patient contact.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-awareness",
+        "checksum": "sha256-tree:69fd1ced683eef3c93dbb00a944bb8bddcf43e47042139cf227275dfd9f0eac1",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "722277103166f23d166e7903d870e87a56682f2829e43a7d6364a14243dd1d24",
+            "bytes": 4512
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "c43bc9c47b7339b062363eff6c2bfeead981afed75aa1826975cdaf5bbdb097b",
+            "bytes": 6597
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "417b3ff1319d9a7204fc3e19b45f8ceb547a54a107e77942c8c1914e3b75ff95",
+            "bytes": 688
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "ab7e93ceb625cfa89f0fe91258274a47d62e413b6add6be1e896ee14e6e21df5",
+            "bytes": 278
+          },
+          {
+            "path": "scripts/pylori_awareness_evidence.py",
+            "sha256": "fe024458184182cfa2b1d841791f8d4da57aab8829063accc4244d9bda84a3e8",
+            "bytes": 2536
+          },
+          {
+            "path": "workspace/catalogs/awareness-catalog.edn",
+            "sha256": "d407fb19c6d10f3a19b23115b3ac6315f5a29c519147fdfafef18b60a1925fca",
+            "bytes": 502
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "e95588b1b5cf94678dbac1614adf226775e043a13e96329a457916befacff5ff",
+            "bytes": 115
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "c8bd3dd80dd6e84b5e6a30f1aa08e02a1da283ab696e03b6bee68737890164f3",
+            "bytes": 1890
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "429e39a7c294229c38b55c7e69f1a600905576b23c3c2d39bca12b897af3089e",
+            "bytes": 2809
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-distribution",
+      "name": "pylori-distribution",
+      "version": "0.1.0",
+      "description": "pylori-distribution: plans H. pylori test-and-treat distribution (regional demand estimation, allocation plans, stock ledger schemas, direct-first procurement candidates) from cited public data; propose-only, no purchases.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-distribution",
+        "checksum": "sha256-tree:48fcd76419e83b6d8c4f9f22491cd9dc36f173a993210987c23e714499bb1e6c",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "f46b6f20c92f63e5386e31fe23648c1de174d7b1232ec9d9138b35df1bcac8ec",
+            "bytes": 3573
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "fc6711c95171061a398b9ebb5aa88d0040f8b7bdf484551968f6449a2ac7e57c",
+            "bytes": 6797
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "c3a3732b30fee0a12c7580da8dfc30062bcfd347a39d2028fea7bae7fa2d7394",
+            "bytes": 540
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "78e602994a8c7e55c639dd85fcd33aedb028af8bec8948f990fe7fc603eaab04",
+            "bytes": 262
+          },
+          {
+            "path": "scripts/pylori_distribution_evidence.py",
+            "sha256": "cf17abfef4463c12560bc9f733ddca63756f854b7bd924c36f1610b56e9aa44f",
+            "bytes": 2548
+          },
+          {
+            "path": "workspace/catalogs/distribution-catalog.edn",
+            "sha256": "334511760f3f6295c430ec9c20ae58ea1c6c028ba77b900e535f6e9cca9f98c5",
+            "bytes": 517
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "9671955a7dbc52801a62ebf5632c5de02cbb937ad21779a4aabed31375ddf05f",
+            "bytes": 118
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "30afaeaf72d0dcc0ce67dab217f7cc62df900c1240453c6236d986541490307c",
+            "bytes": 1276
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "83dc0e5c173b7139d22838984b3154f34db6f7466249e5aa90d41e1057cad434",
+            "bytes": 2106
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-formulary",
+      "name": "pylori-formulary",
+      "version": "0.1.0",
+      "description": "pylori-formulary: curates the H. pylori eradication formulary catalog (regimens, dosage forms, durations, ATC codes, WHO EML, resistance surveillance) from cited public guidelines; propose-only.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-formulary",
+        "checksum": "sha256-tree:61cf82ce3509d40ea2c2cbe5561da103b9f3f734d7c599396d6e9a8a988ff1e4",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "56e1d933b395bf0e179e942b0ca3e3117f37a813253bc27aa500403cef22c70b",
+            "bytes": 3355
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "d0e6fcab4f5eb2f221ceddf0b775280a2ccfb3d94ad1107e714462ed197928bc",
+            "bytes": 6794
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "8dd88fb40c6ab13777e7ba49066232bb6aacb44fc1ac3994d60b8a74e21eb2f6",
+            "bytes": 537
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "28cfc2d20f556a1f4bf000b30b16cb659a61f3a51896e44bb008d459066dc968",
+            "bytes": 234
+          },
+          {
+            "path": "scripts/pylori_formulary_evidence.py",
+            "sha256": "212b7d62097cdb94a981671348fa09cc8460a41fad5f2935d31277e9ebb05c0e",
+            "bytes": 2536
+          },
+          {
+            "path": "workspace/catalogs/formulary-catalog.edn",
+            "sha256": "e8efaa9b45fdad59f084ba02e68c470f50f20a7f976c576eb38366be82b8ad6f",
+            "bytes": 484
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "b56a4b444c7339222a022b4f7afcc79db8075e28efc4ad517f417b95012e2199",
+            "bytes": 115
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "e56675dfc40b8adf7788f50095865b30eba7f3fb337dbf0ca5aff52140e48098",
+            "bytes": 1273
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "0b27afe5ef944fd13cc894cb3cba9b50cd6d84cbb269df31c9dc68f50b32898a",
+            "bytes": 2068
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-pharmacy",
+      "name": "pylori-pharmacy",
+      "version": "0.1.0",
+      "description": "pylori-pharmacy: curates pharmacist workflow assets for H. pylori eradication (dispensing SOP templates, medication review checklists, adherence and pharmacovigilance tracking schemas) from cited public guidance; propose-only.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-pharmacy",
+        "checksum": "sha256-tree:5249693ac31d85c02d35ab19872bd200e3c8f0af78f8797977e498326ebb9d96",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "ff17c6376705f105d60d219d5556030ccd50041f647705637e110f7f974793ea",
+            "bytes": 3367
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "fb64c2c448ac1e68f8684a5106783809e953f966db71ee5cd564cd78c8172eb5",
+            "bytes": 6793
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "b785df679b62e073c94d601db9b106320654a3143e707f6d3a50bf8646003a5f",
+            "bytes": 536
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "5c3d74b6c57de415d5f6e226a3c1c397527dafebf35738af9e003f9a113d6e19",
+            "bytes": 266
+          },
+          {
+            "path": "scripts/pylori_pharmacy_evidence.py",
+            "sha256": "5341a326974ccaf1b06fca138fb091c231ecac8ee55a2a5750ec915cfb909176",
+            "bytes": 2532
+          },
+          {
+            "path": "workspace/catalogs/pharmacy-catalog.edn",
+            "sha256": "0ff86a2300c1ae86599539708e07bae5fe3f0d859acdc812ede263e4edae34b2",
+            "bytes": 485
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "20f6815cdd11bc2e9e6959c0044876d37b514d08dd3cc93f38d68e24cf59d790",
+            "bytes": 114
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "200d5f141cfa4d3caff608e559c19cf57cc63c70d7e9da4202340e630b49718c",
+            "bytes": 1272
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "57ee9917ed7ffc550f5f58ec0e525ebe9e1145ab29e93602b504120c2ead3ea6",
+            "bytes": 2088
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-program",
+      "name": "pylori-program",
+      "version": "0.1.0",
+      "description": "pylori-program: coordinates the global H. pylori control programme across awareness, formulary, pharmacy, distribution and testing; reads sibling ledgers read-only and files one programme-level gap finding per tick.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-program",
+        "checksum": "sha256-tree:c23c8f69b72727c290cddc4c380e631be89eb3bef7799957773276a057a67b27",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "206e022d53d61845211f9da43d2941ffd7c48e50d2fb3f75e42f49742ed47e2e",
+            "bytes": 3658
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "6aa449205581a5bf9267061e1c457cb313e71faac7d33a42132fd1232484675c",
+            "bytes": 6792
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "d30011b12bc475178fd699a4b32fbb44cf402976e32f9e36c2644d419857b3b2",
+            "bytes": 535
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "e9439ffa504f9baa5cff125eb7d47fafac24c2cd7ecb98bbc7689e198ef82873",
+            "bytes": 255
+          },
+          {
+            "path": "scripts/pylori_program_evidence.py",
+            "sha256": "4f272ddbf4ebe9ed2aaa12a1ea62a0d472cbbba41b292c677c1c4eb8670648d9",
+            "bytes": 2526
+          },
+          {
+            "path": "workspace/catalogs/program-state.edn",
+            "sha256": "220252afc897df6fe3bd68ccb9f90dcd077da827c9be47b48962f82228ddda17",
+            "bytes": 445
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "aef68ad430e546b9b9b7ea47ab3c04ccde98f2c56317f6c34df84cedbbd7af46",
+            "bytes": 113
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "a9e00adc4983cec56a0c637ab9218d14726d230e5199c0d502a23c0dc5c49149",
+            "bytes": 1271
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "78f0d716aac479208433c5ea08cb1305e100542cc6b1f7bccc935801e4b02311",
+            "bytes": 2090
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": "1",
+      "type": "profile",
+      "id": "pylori-testing",
+      "name": "pylori-testing",
+      "version": "0.1.0",
+      "description": "pylori-testing: curates the H. pylori diagnostics catalog (UBT, stool antigen, serology, rapid urease, culture and AST, molecular tests; test-and-treat algorithms, QC and EQA) from cited public guidance; propose-only.",
+      "author": "cloud-itonami",
+      "repository": "cloud-itonami/app-itonami-pylori",
+      "branch": "feat/pylori-awareness-osdk-dapp",
+      "authority": {
+        "grants": false,
+        "default": "blocked",
+        "yakuwariAsciiOnly": true
+      },
+      "profile": {
+        "layout": "hermes-profile",
+        "path": "hermes/profiles/pylori-testing",
+        "checksum": "sha256-tree:ca48b077b9932ff53b7063a3643e873dcdf96767a6ceec8cd15b33e8c1631159",
+        "files": [
+          {
+            "path": "SOUL.md",
+            "sha256": "0ca0818d06df5ff23fbe5eb8f1d292182d973c5859d725b3c416f56f8e89f429",
+            "bytes": 3343
+          },
+          {
+            "path": "config.yaml",
+            "sha256": "858ffd1d897090dbc407b8d857f599618f0a509993f7e28d66c1b7d537bc8ba8",
+            "bytes": 6792
+          },
+          {
+            "path": "cron/prompts/tick.txt",
+            "sha256": "4af73840b52b98e266b4742f4d5c573ca46e315e177a0d14eff03a00c65e5637",
+            "bytes": 535
+          },
+          {
+            "path": "profile.yaml",
+            "sha256": "d51303911a240e8b8de1246411c597a124fdd2f0088be7e4849f40c00aff4ef0",
+            "bytes": 257
+          },
+          {
+            "path": "scripts/pylori_testing_evidence.py",
+            "sha256": "3b7d0499c4bf943e11dc0de25040a8e83ce3b94d84e3b1013e328a0f651ca4e8",
+            "bytes": 2528
+          },
+          {
+            "path": "workspace/catalogs/testing-catalog.edn",
+            "sha256": "a2d9832c094ae6323ebcc342c06fa58c4ffd8ff0bea868ef1b3b4da61299f200",
+            "bytes": 499
+          },
+          {
+            "path": "workspace/ledger.jsonl",
+            "sha256": "6454435c6edc9055e1d0fe6cf6e7beafde0615d017d0421c8d38013392ad1810",
+            "bytes": 113
+          },
+          {
+            "path": "workspace/proposals/README.md",
+            "sha256": "42d4edab8b9af5af2719ffdf75887bc4819424e7780a93e4bf87595d8967d675",
+            "bytes": 44
+          },
+          {
+            "path": "workspace/sources.edn",
+            "sha256": "3c593c1eaf163168233bae8b28356baa3ad2aabfd2069a62cd4456fed77ad067",
+            "bytes": 1271
+          },
+          {
+            "path": "yakuwari.edn",
+            "sha256": "7aecfbafc6c77bbddc7d4b667b09e14d4f2b5c24c08c84c9552071a4e4adcc34",
+            "bytes": 2104
+          }
+        ]
+      }
+    }
+  ]
+}
