@@ -1,1 +1,8 @@
+node_modules/
+dist/
+ontology/sdk/
+src-tauri/target/
+.sdk-*
 .env
+.env.*
+.DS_Store

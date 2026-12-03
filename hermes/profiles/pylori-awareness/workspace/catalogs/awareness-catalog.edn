@@ -1,0 +1,7 @@
+;; awareness-catalog.edn - pylori-awareness catalog
+;; awareness entries: public literacy guides, test-and-treat literacy checklists, Aozora.app draft proposals (Legal/owner gated)
+;; Schema per entry: {:entry/id ... :entry/claim ... :entry/sources [{:source/id ... :quote ... :retrieved ...}]
+;; :entry/status :proposed|:verified|:rejected :entry/updated <iso-date>}
+;; Entries start empty on purpose: nothing is claimed without a quoted source.
+{:catalog/for "pylori-awareness"
+ :catalog/entries []}

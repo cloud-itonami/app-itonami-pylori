@@ -1,0 +1,18 @@
+{
+  "schema": "kotoba.app.client-runtime.v1",
+  "target": "desktop-tauri",
+  "profile": "restricted-wasm-v1",
+  "appId": "pylori",
+  "identifier": "network.itonami.pylori",
+  "entry": "index.html",
+  "ontologyRid": "ri.ontology.yataverse.ontology.pylori",
+  "phiPolicy": "device-only-no-egress",
+  "local-state": {
+    "adapter": "tauri-json-store",
+    "schema": "itonami.pylori.local.v1",
+    "version": 1
+  },
+  "operations": [
+    "yataverse.osdk.loopback"
+  ]
+}
