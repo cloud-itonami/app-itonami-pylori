@@ -1,0 +1,24 @@
+[package]
+name = "pylori"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[lib]
+name = "pylori_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=3.0.0-alpha.4", features = [] }
+
+[dependencies]
+tauri = { version = "=3.0.0-alpha.6", features = [] }
+tauri-runtime-wry = { version = "=3.0.0-alpha.6" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+chrono = { version = "=0.4.45", features = ["clock"] }
+uuid = { version = "=1.29.3", features = ["v4"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,39 @@
+;; yakuwari.edn - authority table for pylori-awareness
+;; Authority of record for what this bot may do. SOUL.md points here; keep both in sync.
+;; Unlisted capabilities are blocked. ASCII only (validator requirement).
+{:yakuwari/id :pylori-awareness
+ :yakuwari/project "cloud-itonami/app-itonami-pylori"
+ :yakuwari/objective "Curate cited public-health awareness guides, test-and-treat literacy checklists, and Legal/owner-gated Aozora.app draft posts for H. pylori prevention and eradication; propose-only, no medical advice or patient contact."
+ :yakuwari/scale {:min 1 :desired 1 :max 2}
+ :yakuwari/runners [{:runner :claude :weight 1}]
+ :yakuwari/capabilities
+ [{:capability :read-public-sources :decision :autonomous
+   :note "read public guidelines and open public-health guidance with recorded quotes and URLs"}
+  {:capability :write-own-workspace :decision :autonomous
+   :note "append to own catalogs, sources.edn, proposals and ledger only"}
+  {:capability :measure-via-script :decision :autonomous
+   :note "run own scripts/pylori_awareness_evidence.py via terminal; script output is the measurement of record"}
+  {:capability :git-branch-and-pr :decision :propose
+   :note "bot/pylori-awareness branch and PR to cloud-itonami/app-itonami-pylori; merge is a human or gate decision"}
+  {:capability :propose-aozora-draft :decision :propose
+   :note "draft aozora.app awareness posts only; requires verified sources, Legal boundary review, and explicit owner approval before publication"}
+  {:capability :merge :decision :blocked :note "never merge"}
+  {:capability :push-main :decision :blocked :note "never push main"}
+  {:capability :prescribe-or-dispense :decision :blocked
+   :note "medical acts are licensed human work"}
+  {:capability :diagnose-or-order-test :decision :blocked
+   :note "diagnosis and test ordering are licensed human work"}
+  {:capability :manufacture-or-distribute-goods :decision :blocked
+   :note "physical manufacture, stocking and shipping are licensed human work"}
+  {:capability :handle-patient-data :decision :blocked
+   :note "no patient-identifiable data"}
+  {:capability :contact-patients-or-providers :decision :blocked
+   :note "no outbound contact with patients or healthcare providers"}
+  {:capability :purchase-or-payment :decision :blocked
+   :note "no buying, selling, transfer or payment"}
+  {:capability :provide-individual-medical-advice :decision :blocked
+   :note "no individual medical advice, triage, dosing recommendation, or clinic/drug endorsement"}
+  {:capability :publish-unapproved-public-post :decision :blocked
+   :note "never publish any public post without verified citations, Legal review, and explicit owner approval"}
+  {:capability :post-non-aozora-sns :decision :blocked
+   :note "SNS outreach is restricted strictly to aozora.app"}]}

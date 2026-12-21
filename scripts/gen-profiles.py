@@ -8,12 +8,13 @@ Host copy additionally gets .env (copied from donor; secrets never enter git).
 No network access. No fabricated measurements: catalogs start empty, sources
 start as unverified titles for the bots to verify and quote on ingest.
 """
+import argparse
 import json
 import os
 import shutil
 import time
 
-REPO = "/Users/junkawasaki/github/cloud-itonami/ao-pylori"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = os.path.expanduser("~/.hermes/profiles")
 DONOR = os.path.expanduser("~/.hermes/profiles/sec-toolkit-maturity")
 
@@ -21,15 +22,28 @@ DONOR = os.path.expanduser("~/.hermes/profiles/sec-toolkit-maturity")
 PROFILES = {
     "pylori-program": {
         "domain_ja": "統括（プログラム全体の状態と gap の管理）",
-        "desc": "pylori-program: coordinates the global H. pylori control programme across formulary, pharmacy, distribution and testing; reads sibling ledgers read-only and files one programme-level gap finding per tick.",
-        "objective": "Coordinate the global H. pylori control programme: measure programme state across formulary, pharmacy, distribution and testing and file one gap finding per tick, propose-only.",
+        "desc": "pylori-program: coordinates the global H. pylori control programme across awareness, formulary, pharmacy, distribution and testing; reads sibling ledgers read-only and files one programme-level gap finding per tick.",
+        "objective": "Coordinate the global H. pylori control programme: measure programme state across awareness, formulary, pharmacy, distribution and testing and file one gap finding per tick, propose-only.",
         "catalog": "program-state.edn",
         "catalog_doc": "programme state: domain coverage, source freshness, cross-domain gaps",
         "schedule": "20 7 * * *",
         "extra_soul": (
-            "- 兄弟 bot（pylori-formulary / pylori-pharmacy / pylori-distribution / pylori-testing）の\n"
+            "- 兄弟 bot（pylori-awareness / pylori-formulary / pylori-pharmacy / pylori-distribution / pylori-testing）の\n"
             "  workspace は read-only で読む。書き換えない。横断した gap を 1 finding として自分の\n"
             "  workspace/proposals/ に書く。兄弟への指示は提案として書くだけ。\n"
+        ),
+    },
+    "pylori-awareness": {
+        "domain_ja": "啓蒙・リテラシー支援（一般向け啓発・検査〜除菌フロー整理・Aozora.app 啓発草稿）",
+        "desc": "pylori-awareness: curates cited public-health awareness guides, test-and-treat literacy checklists, and Legal/owner-gated Aozora.app draft posts for H. pylori prevention and eradication; propose-only, no medical advice or patient contact.",
+        "objective": "Curate cited public-health awareness guides, test-and-treat literacy checklists, and Legal/owner-gated Aozora.app draft posts for H. pylori prevention and eradication; propose-only, no medical advice or patient contact.",
+        "catalog": "awareness-catalog.edn",
+        "catalog_doc": "awareness entries: public literacy guides, test-and-treat literacy checklists, Aozora.app draft proposals (Legal/owner gated)",
+        "schedule": "10 8 * * 5",
+        "extra_soul": (
+            "- 医療法（医療広告ガイドライン）・医師法 17 条・薬機法 66〜68 条を遵守し、個別医療相談・\n"
+            "  特定薬/特定医療機関の推奨・効能断定は行わない。SNS 草稿の対象は aozora.app のみとし、\n"
+            "  検証済み一次資料 URL・Legal 確認・オーナー承認（1 投稿 1 承認）なしでの公開は禁止。\n"
         ),
     },
     "pylori-formulary": {
@@ -63,7 +77,7 @@ PROFILES = {
         ),
     },
     "pylori-testing": {
-        "domain_ja": "検査（診断断検査カタログ・検査戦略）",
+        "domain_ja": "検査（診断検査カタログ・検査戦略）",
         "desc": "pylori-testing: curates the H. pylori diagnostics catalog (UBT, stool antigen, serology, rapid urease, culture and AST, molecular tests; test-and-treat algorithms, QC and EQA) from cited public guidance; propose-only.",
         "objective": "Curate the cited H. pylori diagnostics catalog (UBT, stool antigen, serology, rapid urease, culture and AST, molecular tests, test-and-treat algorithms, QC) one entry or finding per tick, propose-only.",
         "catalog": "testing-catalog.edn",
@@ -162,7 +176,7 @@ YAKUWARI = """;; yakuwari.edn - authority table for pylori-__NAME__
 ;; Authority of record for what this bot may do. SOUL.md points here; keep both in sync.
 ;; Unlisted capabilities are blocked. ASCII only (validator requirement).
 {:yakuwari/id :__NAME__
- :yakuwari/project "cloud-itonami/ao-pylori"
+ :yakuwari/project "cloud-itonami/app-itonami-pylori"
  :yakuwari/objective "__OBJECTIVE__"
  :yakuwari/scale {:min 1 :desired 1 :max 2}
  :yakuwari/runners [{:runner :claude :weight 1}]
@@ -174,7 +188,7 @@ YAKUWARI = """;; yakuwari.edn - authority table for pylori-__NAME__
   {:capability :measure-via-script :decision :autonomous
    :note "run own scripts/__SCRIPT__ via terminal; script output is the measurement of record"}
   {:capability :git-branch-and-pr :decision :propose
-   :note "bot/__NAME__ branch and PR to cloud-itonami/ao-pylori; merge is a human or gate decision"}
+   :note "bot/__NAME__ branch and PR to cloud-itonami/app-itonami-pylori; merge is a human or gate decision"}
   {:capability :merge :decision :blocked :note "never merge"}
   {:capability :push-main :decision :blocked :note "never push main"}
   {:capability :prescribe-or-dispense :decision :blocked
@@ -288,8 +302,25 @@ def write(path, content, mode=None):
 
 
 def main():
-    donor_config = open(os.path.join(DONOR, "config.yaml"), encoding="utf-8").read()
-    donor_env = open(os.path.join(DONOR, ".env"), encoding="utf-8").read()
+    parser = argparse.ArgumentParser(description="Generate pylori-* bot profiles.")
+    parser.add_argument(
+        "--repo-only",
+        action="store_true",
+        help="Write profiles into the repository only (do not touch ~/.hermes/profiles or write .env).",
+    )
+    args = parser.parse_args()
+
+    fallback_config_path = os.path.join(REPO, "hermes", "profiles", "pylori-program", "config.yaml")
+    donor_config_path = os.path.join(DONOR, "config.yaml")
+    if os.path.isfile(donor_config_path):
+        donor_config = open(donor_config_path, encoding="utf-8").read()
+    else:
+        donor_config = open(fallback_config_path, encoding="utf-8").read()
+
+    donor_env = None
+    if not args.repo_only:
+        donor_env = open(os.path.join(DONOR, ".env"), encoding="utf-8").read()
+
     made = []
     for name, spec in PROFILES.items():
         script = name.replace("-", "_") + "_evidence.py"
@@ -305,7 +336,11 @@ def main():
         host_ws = os.path.join(HOST, name, "workspace")
         config = donor_config.replace(
             "cwd: /Users/junkawasaki/github/wt/fleet/bot-sec-toolkit-maturity",
-            "cwd: " + host_ws)
+            "cwd: " + host_ws,
+        ).replace(
+            os.path.join(HOST, "pylori-program", "workspace"),
+            host_ws,
+        )
         files = {
             "profile.yaml": "description: '%s'\ndescription_auto: false\n" % spec["desc"],
             "config.yaml": config,
@@ -320,14 +355,19 @@ def main():
             "workspace/proposals/README.md": "one proposal per file; cite quotes and URLs\n",
             "cron/prompts/tick.txt": fill(PROMPT, **kw),
         }
-        for root in (os.path.join(REPO, "hermes", "profiles", name), os.path.join(HOST, name)):
+        roots = [os.path.join(REPO, "hermes", "profiles", name)]
+        if not args.repo_only:
+            roots.append(os.path.join(HOST, name))
+        for root in roots:
             for rel, content in files.items():
+                if rel == "workspace/ledger.jsonl" and os.path.isfile(os.path.join(root, rel)):
+                    continue
+                if name == "pylori-awareness" and rel in ("SOUL.md", "yakuwari.edn", "workspace/sources.edn", "cron/prompts/tick.txt") and args.repo_only and os.path.isfile(os.path.join(root, rel)):
+                    continue
                 write(os.path.join(root, rel), content, 0o755 if rel.startswith("scripts/") else None)
-            if root.startswith(HOST):
+            if root.startswith(HOST) and donor_env is not None:
                 write(os.path.join(root, ".env"), donor_env, 0o600)
         made.append(name)
-    write(os.path.join(REPO, "scripts", "gen-profiles.py"),
-          open(__file__, encoding="utf-8").read())
     print("generated:", " ".join(made))
 
 

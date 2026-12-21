@@ -2,7 +2,7 @@
 ;; Authority of record for what this bot may do. SOUL.md points here; keep both in sync.
 ;; Unlisted capabilities are blocked. ASCII only (validator requirement).
 {:yakuwari/id :pylori-pharmacy
- :yakuwari/project "cloud-itonami/ao-pylori"
+ :yakuwari/project "cloud-itonami/app-itonami-pylori"
  :yakuwari/objective "Curate pharmacist workflow assets for H. pylori eradication (dispensing SOP, medication review, adherence and pharmacovigilance schemas) one entry or finding per tick, propose-only."
  :yakuwari/scale {:min 1 :desired 1 :max 2}
  :yakuwari/runners [{:runner :claude :weight 1}]
@@ -14,7 +14,7 @@
   {:capability :measure-via-script :decision :autonomous
    :note "run own scripts/pylori_pharmacy_evidence.py via terminal; script output is the measurement of record"}
   {:capability :git-branch-and-pr :decision :propose
-   :note "bot/pylori-pharmacy branch and PR to cloud-itonami/ao-pylori; merge is a human or gate decision"}
+   :note "bot/pylori-pharmacy branch and PR to cloud-itonami/app-itonami-pylori; merge is a human or gate decision"}
   {:capability :merge :decision :blocked :note "never merge"}
   {:capability :push-main :decision :blocked :note "never push main"}
   {:capability :prescribe-or-dispense :decision :blocked

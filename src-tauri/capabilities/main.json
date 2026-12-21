@@ -1,0 +1,10 @@
+{
+  "identifier": "pylori-local",
+  "description": "Main window may invoke only Pylori OSDK loopback proxy, host status, and read-only local profile inventory. Zero external network or arbitrary shell access.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-pylori-osdk-request",
+    "allow-pylori-host-status",
+    "allow-pylori-profile-inventory"
+  ]
+}

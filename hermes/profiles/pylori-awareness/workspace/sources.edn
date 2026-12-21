@@ -1,0 +1,35 @@
+;; workspace/sources.edn - source ledger for pylori-awareness
+;; Rules: a claim may cite a source only after url is verified and a quote plus
+;; :retrieved date are recorded. :url :unverified means UNVERIFIED, not valid.
+[{:source/id :who-gastric-cancer-fact
+  :title "WHO gastric cancer fact sheet"
+  :publisher "World Health Organization"
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}
+ {:source/id :iarc-h-pylori-eradication-wg
+  :title "IARC Helicobacter pylori Eradication as a Strategy for Preventing Gastric Cancer"
+  :publisher "International Agency for Research on Cancer (WHO/IARC)"
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}
+ {:source/id :acg-2024-h-pylori
+  :title "ACG Clinical Guideline: Helicobacter pylori Infection"
+  :publisher "American College of Gastroenterology"
+  :year 2024
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}
+ {:source/id :maastricht-vi-2022
+  :title "The Maastricht VI/Florence consensus report: Management of Helicobacter pylori infection"
+  :publisher "Gut"
+  :year 2022
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}
+ {:source/id :jshr-h-pylori-guideline
+  :title "H. pylori infection diagnosis and treatment guideline (Japanese Society for Helicobacter Research)"
+  :publisher "Japanese Society for Helicobacter Research"
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}
+ {:source/id :mhlw-ncc-gastric-screening
+  :title "Gastric Cancer Screening and H. pylori Public Guidance"
+  :publisher "Ministry of Health, Labour and Welfare / National Cancer Center Japan"
+  :url :unverified
+  :note "verify official URL before any citation; record quote and retrieved date"}]

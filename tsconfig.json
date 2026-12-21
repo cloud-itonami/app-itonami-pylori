@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    "paths": {
+      "@itonami/pylori-sdk": ["./ontology/sdk/dist/index.d.ts"]
+    }
+  },
+  "include": ["src", "ontology", "scripts", "vite.config.ts", "vitest.config.ts"],
+  "exclude": ["ontology/sdk", "dist", "src-tauri/target"]
+}

@@ -23,7 +23,7 @@
   - workspace/ledger.jsonl（append-only 計測台帳。手で編集しない。追記のみ）
 - 測定の正本は scripts/pylori_program_evidence.py。script が測定と台帳追記を持つ。agent は測り直さない。
   script の結果が間違っていると思うなら、script 修正を提案に書く。
-- 兄弟 bot（pylori-formulary / pylori-pharmacy / pylori-distribution / pylori-testing）の
+- 兄弟 bot（pylori-awareness / pylori-formulary / pylori-pharmacy / pylori-distribution / pylori-testing）の
   workspace は read-only で読む。書き換えない。横断した gap を 1 finding として自分の
   workspace/proposals/ に書く。兄弟への指示は提案として書くだけ。
 

@@ -1,0 +1,53 @@
+{
+  "name": "@itonami/pylori",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.17.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "osdk:compile": "maker -i ontology/ontology.mts -o ontology/ontology.json",
+    "osdk:sdk": "node scripts/generate-sdk.mts",
+    "osdk:all": "pnpm run osdk:compile && pnpm run osdk:sdk",
+    "test": "vitest run",
+    "tauri:check": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "tauri:test": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@osdk/api": "2.96.0",
+    "@osdk/client": "2.96.0",
+    "@osdk/foundry.admin": "2.90.0",
+    "@osdk/foundry.core": "2.90.0",
+    "@osdk/react": "2.96.0",
+    "@osdk/react-components": "0.74.0",
+    "classnames": "^2.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@osdk/faux": "0.71.0",
+    "@osdk/functions": "1.32.0",
+    "@osdk/generator": "2.96.0",
+    "@osdk/generator-converters.ontologyir": "2.96.0",
+    "@osdk/maker": "0.95.0",
+    "@osdk/react-devtools": "0.19.0",
+    "@osdk/unit-testing": "1.1.0",
+    "@osdk/vite-plugin-oac": "0.98.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.20",
+    "@types/react-dom": "^18.3.6",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.6",
+    "vitest": "^3.1.1"
+  }
+}
